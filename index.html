@@ -588,6 +588,8 @@ tbody tr:hover{background:var(--sur2);}
         <div class="rep-tbl" id="rep-tbl"></div>
         <div style="margin-top:8px;font-size:11px;color:var(--tx3);text-align:center">💡 Click any row to view the full receipt</div>
         <div id="rep-separate-section" style="margin-top:22px;"></div>
+        <div id="rep-books-section" style="margin-top:22px;"></div>
+        <div id="rep-exh-section" style="margin-top:22px;"></div>
       </div>
     </div>
     <!-- SHIFTS -->
@@ -1642,7 +1644,7 @@ window.selectPayment = async function(pmId, pmName, pmIcon) {
       shiftId:      activeShift?activeShift.id:null,
       customerId:   selectedCustomer?selectedCustomer.id:null,
       customerName: selectedCustomer?selectedCustomer.name:null,
-      items: cart.map(r=>{ const p=getProd(r.pid); const effectivePrice=r.gift?0:p.price; return{name:p.name,bar:p.bar,price:effectivePrice,cost:r.gift?0:p.cost,qty:r.qty,line:effectivePrice*r.qty,gift:r.gift||false}; }),
+      items: cart.map(r=>{ const p=getProd(r.pid); const effectivePrice=r.gift?0:p.price; return{name:p.name,bar:p.bar,cat:p.cat||null,price:effectivePrice,cost:r.gift?0:p.cost,qty:r.qty,line:effectivePrice*r.qty,gift:r.gift||false}; }),
       subtotal:sub, discount:sub-total, total,
       note: (document.getElementById('sale-note')?.value||'').trim()||null,
       paymentMethod: pmName, paymentMethodId: pmId, paymentIcon: pmIcon,
@@ -1780,6 +1782,28 @@ function isSeparateSale(s) {
   const pm = DB.paymentMethods.find(m=>m.id===s.paymentMethodId) || DB.paymentMethods.find(m=>m.name===s.paymentMethod);
   return !!(pm && pm.separate);
 }
+// ── Books & exhibition are reported on their own, never added into the shop's profit ──
+// A category counts as "Books" if its name contains book / كتب / كتاب.
+const BOOK_CAT_RE = /book|كتب|كتاب/i;
+const isBookCat = id => { const c = id ? getCat(id) : null; return !!(c && BOOK_CAT_RE.test(c.name||'')); };
+function itemCatId(i) {
+  if (i.cat !== undefined) return i.cat;               // saved on the sale (new sales)
+  const p = (i.bar && DB.products.find(x=>x.bar===i.bar)) || DB.products.find(x=>x.name===i.name);
+  return p ? p.cat : null;                             // older sales: look up the product
+}
+const isBookItem = i => isBookCat(itemCatId(i));
+const isExhSale  = s => !!s.exhibitionId;
+// Revenue/cost/profit for the items matching pred. The sale-level discount is
+// spread over its items proportionally, so books + other items always add up to the sale total.
+function groupTotals(sales, pred) {
+  let rev=0, cost=0, qty=0, n=0, disc=0;
+  sales.forEach(s => {
+    const r = s.subtotal>0 ? s.total/s.subtotal : 1; let hit=false;
+    s.items.forEach(i => { if(!pred(i)) return; hit=true; const l=i.line||0; rev+=l*r; disc+=l-l*r; cost+=(i.cost||0)*i.qty; qty+=i.qty; });
+    if (hit) n++;
+  });
+  return { rev, cost, profit:rev-cost, qty, n, disc };
+}
 function _salesTableHTML(sales) {
   return `<table>
     <thead><tr><th>#</th><th>Date</th><th>Time</th><th>Cashier</th><th>Payment</th><th>Customer</th><th>Items</th><th>Discount</th><th>Total</th><th></th></tr></thead>
@@ -1849,26 +1873,33 @@ window.markAllSeparatePaid = async function() {
 function renderReports() {
   fillRepSourceOptions();
   const allSales=getFilteredSales();
-  const sepSales=allSales.filter(isSeparateSale);
-  const sales=allSales.filter(s=>!isSeparateSale(s));
-  const rev=sales.reduce((s,sl)=>s+sl.total,0);
-  const cost=sales.reduce((s,sl)=>s+sl.items.reduce((a,i)=>a+(i.cost||0)*i.qty,0),0);
-  const profit=rev-cost;
-  const items=sales.reduce((s,sl)=>s+sl.items.reduce((a,i)=>a+i.qty,0),0);
-  // Payment method breakdown (methods marked "separate" are excluded here — shown below instead)
+  // Exhibition sales live in their own section — never part of the shop totals
+  const exhSales=allSales.filter(isExhSale);
+  const shopAll=allSales.filter(s=>!isExhSale(s));
+  const sepSales=shopAll.filter(isSeparateSale);
+  const sales=shopAll.filter(s=>!isSeparateSale(s));
+  // Shop profit is split: other products vs books
+  const main=groupTotals(sales, i=>!isBookItem(i));
+  const books=groupTotals(sales, isBookItem);
+  const exh=groupTotals(exhSales, ()=>true);
+  // Payment method breakdown — the shop's money only (methods marked "separate" are shown below instead)
   const pmBreakdown={};
   sales.forEach(s=>{const k=s.paymentMethod||'Unspecified';if(!pmBreakdown[k])pmBreakdown[k]={total:0,count:0,icon:s.paymentIcon||'💳'};pmBreakdown[k].total+=s.total;pmBreakdown[k].count++;});
-  const pmCards=Object.entries(pmBreakdown).map(([k,v])=>`<div class="stat-card"><div class="slbl">${v.icon} ${k}</div><div class="sval" style="font-size:15px">${fmt(v.total)}</div><div class="ssub">${v.count} sale${v.count!==1?'s':''}</div></div>`).join('');
+  const pmCards=Object.entries(pmBreakdown).map(([k,v])=>`<div class="stat-card"><div class="slbl">${v.icon} ${k}</div><div class="sval" style="font-size:15px">${fmt(v.total)}</div><div class="ssub">${v.count} sale${v.count!==1?'s':''} · shop</div></div>`).join('');
   // One card per separate-flagged payment method, right next to Revenue — shows what's still OWED (pending), not yet settled
   const sepBreakdown={};
   sepSales.forEach(s=>{const k=s.paymentMethod||'Unspecified';if(!sepBreakdown[k])sepBreakdown[k]={total:0,count:0,pendingTotal:0,pendingCount:0,icon:s.paymentIcon||'🚚'};sepBreakdown[k].total+=s.total;sepBreakdown[k].count++;if(!s.paid){sepBreakdown[k].pendingTotal+=s.total;sepBreakdown[k].pendingCount++;}});
   const sepCards=Object.entries(sepBreakdown).map(([k,v])=>`<div class="stat-card" style="border-color:var(--or);background:var(--or-l)"><div class="slbl">${v.icon} ${k} <small style="font-weight:400;text-transform:none">(owed)</small></div><div class="sval" style="color:var(--or)">${fmt(v.pendingTotal)}</div><div class="ssub" style="color:var(--or)">${v.pendingCount} pending of ${v.count}</div></div>`).join('');
+  const booksCard=books.qty?`<div class="stat-card" style="border-color:var(--gr)"><div class="slbl">📚 Books <small style="font-weight:400;text-transform:none">(separate)</small></div><div class="sval">${fmt(books.rev)}</div><div class="ssub">${books.qty} sold · profit ${fmt(books.profit)}</div></div>`:'';
+  const exhCard=exhSales.length?`<div class="stat-card" style="border-color:var(--or)"><div class="slbl">🎪 Exhibition <small style="font-weight:400;text-transform:none">(separate)</small></div><div class="sval">${fmt(exh.rev)}</div><div class="ssub">${exhSales.length} sale${exhSales.length!==1?'s':''} · profit ${fmt(exh.profit)}</div></div>`:'';
   document.getElementById('stats-grid').innerHTML=`
-    <div class="stat-card"><div class="slbl">Revenue</div><div class="sval">${fmt(rev)}</div><div class="ssub">${sales.length} transactions</div></div>
+    <div class="stat-card"><div class="slbl">Revenue${books.qty?' <small style="font-weight:400;text-transform:none">(excl. books)</small>':''}</div><div class="sval">${fmt(main.rev)}</div><div class="ssub">${sales.length} transactions</div></div>
     ${sepCards}
-    <div class="stat-card"><div class="slbl">Cost</div><div class="sval">${fmt(cost)}</div></div>
-    <div class="stat-card"><div class="slbl">Profit</div><div class="sval" style="color:var(--gr)">${fmt(profit)}</div><div class="ssub">${rev>0?(profit/rev*100).toFixed(1)+'% margin':'—'}</div></div>
-    <div class="stat-card"><div class="slbl">Items Sold</div><div class="sval">${items}</div></div>
+    <div class="stat-card"><div class="slbl">Cost</div><div class="sval">${fmt(main.cost)}</div></div>
+    <div class="stat-card"><div class="slbl">Profit</div><div class="sval" style="color:var(--gr)">${fmt(main.profit)}</div><div class="ssub">${main.rev>0?(main.profit/main.rev*100).toFixed(1)+'% margin':'—'}</div></div>
+    <div class="stat-card"><div class="slbl">Items Sold</div><div class="sval">${main.qty}</div></div>
+    ${booksCard}
+    ${exhCard}
     ${pmCards}`;
   const sepWrap=document.getElementById('rep-separate-section');
   if(!sepSales.length){sepWrap.innerHTML='';}
@@ -1882,7 +1913,35 @@ function renderReports() {
       </div>
       <div class="rep-tbl">${_separateTableHTML(sepSales)}</div>`;
   }
-  if(!sales.length){document.getElementById('rep-tbl').innerHTML='<div style="padding:28px;text-align:center;color:var(--tx3)">No sales in this period.</div>';return;}
+  // 📚 Books section: every book line sold in the shop
+  const bookWrap=document.getElementById('rep-books-section');
+  if(!books.qty){bookWrap.innerHTML='';}
+  else{
+    const rows=[];
+    [...sales].sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(s=>{const r=s.subtotal>0?s.total/s.subtotal:1;s.items.filter(isBookItem).forEach(i=>rows.push(`<tr class="rep-row-clickable" onclick="window.openSaleById('${s.id}')">
+        <td style="font-family:'DM Mono',monospace;color:var(--tx3)">#${s.id.slice(-6)}</td><td style="font-size:12px">${fmtD(s.date)}</td>
+        <td>${escapeHtml(i.name)}</td><td>${i.qty}</td>
+        <td style="font-family:'DM Mono',monospace;font-weight:700;color:var(--gr)">${fmt((i.line||0)*r)}</td>
+        <td style="font-family:'DM Mono',monospace">${fmt((i.line||0)*r-(i.cost||0)*i.qty)}</td></tr>`));});
+    bookWrap.innerHTML=`
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap">
+        <div style="font-size:11px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px">📚 Books — kept separate</div>
+        <span style="font-size:12px;color:var(--tx2);font-weight:600">${books.qty} sold · ${fmt(books.rev)} revenue · ${fmt(books.profit)} profit</span>
+      </div>
+      <div class="rep-tbl"><table><thead><tr><th>#</th><th>Date</th><th>Book</th><th>Qty</th><th>Total</th><th>Profit</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  }
+  // 🎪 Exhibition section: its own sales, revenue and profit
+  const exhWrap=document.getElementById('rep-exh-section');
+  if(!exhSales.length){exhWrap.innerHTML='';}
+  else{
+    exhWrap.innerHTML=`
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap">
+        <div style="font-size:11px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px">🎪 Exhibition Sales — kept separate</div>
+        <span style="font-size:12px;color:var(--tx2);font-weight:600">${exhSales.length} sales · ${fmt(exh.rev)} revenue · ${fmt(exh.cost)} cost · <span style="color:var(--gr)">${fmt(exh.profit)} profit</span></span>
+      </div>
+      <div class="rep-tbl">${_salesTableHTML(exhSales)}</div>`;
+  }
+  if(!sales.length){document.getElementById('rep-tbl').innerHTML=`<div style="padding:28px;text-align:center;color:var(--tx3)">No shop sales in this period.${exhSales.length?' Exhibition sales are listed below.':''}</div>`;return;}
   document.getElementById('rep-tbl').innerHTML=_salesTableHTML(sales);
 }
 
@@ -1892,31 +1951,41 @@ function renderReports() {
 window.exportExcel = function() {
   const allSales=getFilteredSales();
   if(!allSales.length){toast('No sales to export','err');return;}
-  const sepSales=allSales.filter(isSeparateSale);
-  const sales=allSales.filter(s=>!isSeparateSale(s));
+  const exhSales=allSales.filter(isExhSale);
+  const shopAll=allSales.filter(s=>!isExhSale(s));
+  const sepSales=shopAll.filter(isSeparateSale);
+  const sales=shopAll.filter(s=>!isSeparateSale(s));
   const wb=XLSX.utils.book_new();
   const now=new Date();
   const pl={today:'Today',week:'This Week',month:'This Month',all:'All Time',custom:'Custom Range'}[repPeriod]||repPeriod;
-  const rev=sales.reduce((s,sl)=>s+sl.total,0);
-  const cost=sales.reduce((s,sl)=>s+sl.items.reduce((a,i)=>a+(i.cost||0)*i.qty,0),0);
-  const disc=sales.reduce((s,sl)=>s+sl.discount,0);
-  const items=sales.reduce((s,sl)=>s+sl.items.reduce((a,i)=>a+i.qty,0),0);
+  const main=groupTotals(sales, i=>!isBookItem(i));
+  const books=groupTotals(sales, isBookItem);
+  const exh=groupTotals(exhSales, ()=>true);
+  const R=Math.round, pct=g=>g.rev>0?+(g.profit/g.rev*100).toFixed(2):0;
   const sepTotal=sepSales.reduce((s,sl)=>s+sl.total,0);
   const sepPending=sepSales.filter(s=>!s.paid);
   const sepPendingTotal=sepPending.reduce((s,sl)=>s+sl.total,0);
-  const ws1=XLSX.utils.aoa_to_sheet([['Shathriat — Sales Report'],[''],['Period',pl],['Generated',fmtDT(now.toISOString())],[''],['FINANCIALS (excludes separate-tracked payment methods — see below)',''],['Total Transactions',sales.length],['Total Items Sold',items],['Gross Revenue (IQD)',rev],['Total Discounts (IQD)',disc],['Net Revenue (IQD)',rev-disc],['Total Cost (IQD)',cost],['Gross Profit (IQD)',rev-cost],['Profit Margin (%)',rev>0?+((rev-cost)/rev*100).toFixed(2):0],[''],['SEPARATE (kept out of the daily report)',''],['Separate Orders',sepSales.length],['Separate Total (IQD)',sepTotal],['Pending (not yet settled)',sepPending.length],['Pending Total (IQD)',sepPendingTotal]]);
-  ws1['!cols']=[{wch:28},{wch:28}];XLSX.utils.book_append_sheet(wb,ws1,'📊 Summary');
+  const ws1=XLSX.utils.aoa_to_sheet([['Shathriat — Sales Report'],[''],['Period',pl],['Generated',fmtDT(now.toISOString())],[''],
+    ['SHOP — PRODUCTS (excludes books, exhibition and separate payment methods)',''],['Shop Transactions',sales.length],['Items Sold',main.qty],['Net Revenue (IQD)',R(main.rev)],['Discounts (IQD)',R(main.disc)],['Total Cost (IQD)',R(main.cost)],['Gross Profit (IQD)',R(main.profit)],['Profit Margin (%)',pct(main)],[''],
+    ['📚 BOOKS (kept separate)',''],['Books Sold',books.qty],['Net Revenue (IQD)',R(books.rev)],['Discounts (IQD)',R(books.disc)],['Total Cost (IQD)',R(books.cost)],['Gross Profit (IQD)',R(books.profit)],['Profit Margin (%)',pct(books)],[''],
+    ['🎪 EXHIBITION (kept separate)',''],['Exhibition Sales',exhSales.length],['Items Sold',exh.qty],['Net Revenue (IQD)',R(exh.rev)],['Discounts (IQD)',R(exh.disc)],['Total Cost (IQD)',R(exh.cost)],['Gross Profit (IQD)',R(exh.profit)],['Profit Margin (%)',pct(exh)],[''],
+    ['🚚 SEPARATE PAYMENT METHODS (kept out of the daily report)',''],['Separate Orders',sepSales.length],['Separate Total (IQD)',sepTotal],['Pending (not yet settled)',sepPending.length],['Pending Total (IQD)',sepPendingTotal]]);
+  ws1['!cols']=[{wch:44},{wch:22}];XLSX.utils.book_append_sheet(wb,ws1,'📊 Summary');
   const ws2r=[['Sale #','Date','Time','Cashier','Shift','Customer','Items Qty','Items Detail','Subtotal (IQD)','Discount (IQD)','Total (IQD)']];
   [...sales].sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(s=>ws2r.push(['#'+s.id.slice(-6),fmtD(s.date),fmtT(s.date),s.cashier,s.shiftId?'Yes':'—',s.customerName||'Walk-in',s.items.reduce((a,i)=>a+i.qty,0),s.items.map(i=>i.name+' ×'+i.qty).join(', '),Math.round(s.subtotal),Math.round(s.discount),Math.round(s.total)]));
-  const ws2=XLSX.utils.aoa_to_sheet(ws2r);ws2['!cols']=[{wch:8},{wch:14},{wch:10},{wch:16},{wch:8},{wch:18},{wch:10},{wch:50},{wch:16},{wch:16},{wch:16}];XLSX.utils.book_append_sheet(wb,ws2,'🧾 All Sales');
+  const ws2=XLSX.utils.aoa_to_sheet(ws2r);ws2['!cols']=[{wch:8},{wch:14},{wch:10},{wch:16},{wch:8},{wch:18},{wch:10},{wch:50},{wch:16},{wch:16},{wch:16}];XLSX.utils.book_append_sheet(wb,ws2,'🧾 Shop Sales');
   if(sepSales.length){
     const ws5r=[['Sale #','Date','Time','Cashier','Payment','Customer','Items Qty','Items Detail','Subtotal (IQD)','Discount (IQD)','Total (IQD)','Status']];
     [...sepSales].sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(s=>ws5r.push(['#'+s.id.slice(-6),fmtD(s.date),fmtT(s.date),s.cashier,s.paymentMethod||'—',s.customerName||'Walk-in',s.items.reduce((a,i)=>a+i.qty,0),s.items.map(i=>i.name+' ×'+i.qty).join(', '),Math.round(s.subtotal),Math.round(s.discount),Math.round(s.total),s.paid?'Paid':'Pending']));
     const ws5=XLSX.utils.aoa_to_sheet(ws5r);ws5['!cols']=[{wch:8},{wch:14},{wch:10},{wch:16},{wch:14},{wch:18},{wch:10},{wch:50},{wch:16},{wch:16},{wch:16},{wch:10}];XLSX.utils.book_append_sheet(wb,ws5,'🚚 Separate');
   }
-  const ws3r=[['Sale #','Date','Time','Cashier','Customer','Product','Barcode','Unit Price (IQD)','Qty','Line Total (IQD)','Unit Cost (IQD)','Line Profit (IQD)']];
-  [...sales].sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(s=>s.items.forEach(i=>{const lp=(i.price-(i.cost||0))*i.qty;ws3r.push(['#'+s.id.slice(-6),fmtD(s.date),fmtT(s.date),s.cashier,s.customerName||'Walk-in',i.name,i.bar,Math.round(i.price),i.qty,Math.round(i.line),Math.round(i.cost||0),Math.round(lp)]);}));
-  const ws3=XLSX.utils.aoa_to_sheet(ws3r);ws3['!cols']=[{wch:8},{wch:14},{wch:10},{wch:16},{wch:18},{wch:26},{wch:14},{wch:16},{wch:6},{wch:16},{wch:16},{wch:16}];XLSX.utils.book_append_sheet(wb,ws3,'📦 Item Detail');
+  // Item-level sheets: products, books and exhibition each get their own
+  const itemHdr=['Sale #','Date','Time','Cashier','Customer','Product','Category','Barcode','Unit Price (IQD)','Qty','Line Total (IQD)','Net After Discount (IQD)','Unit Cost (IQD)','Line Profit (IQD)'];
+  const itemCols=[{wch:8},{wch:14},{wch:10},{wch:16},{wch:18},{wch:26},{wch:16},{wch:14},{wch:16},{wch:6},{wch:16},{wch:20},{wch:16},{wch:16}];
+  const itemSheet=(list,pred,name)=>{const rows=[itemHdr];[...list].sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(s=>{const r=s.subtotal>0?s.total/s.subtotal:1;s.items.filter(pred).forEach(i=>{const net=(i.line||0)*r;rows.push(['#'+s.id.slice(-6),fmtD(s.date),fmtT(s.date),s.cashier,s.customerName||'Walk-in',i.name,getCat(itemCatId(i))?.name||'—',i.bar,R(i.price),i.qty,R(i.line||0),R(net),R(i.cost||0),R(net-(i.cost||0)*i.qty)]);});});const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=itemCols;XLSX.utils.book_append_sheet(wb,ws,name);};
+  itemSheet(sales,i=>!isBookItem(i),'📦 Item Detail');
+  if(books.qty) itemSheet(sales,isBookItem,'📚 Books');
+  if(exhSales.length) itemSheet(exhSales,()=>true,'🎪 Exhibition');
   const ws4r=[['Shift #','Cashier','Date','Start Time','End Time','Duration','Opening Cash (IQD)','Closing Cash (IQD)','Cash Diff (IQD)','Sales','Revenue (IQD)','Discounts (IQD)','Status','Notes']];
   DB.shifts.forEach(sh=>{const shS=DB.sales.filter(s=>sh.saleIds.includes(s.id));const shr=shS.reduce((a,s)=>a+s.total,0);const shd=shS.reduce((a,s)=>a+s.discount,0);const ms=(sh.endTime?new Date(sh.endTime):new Date())-new Date(sh.startTime);const dur=Math.floor(ms/3600000)+'h '+Math.floor((ms%3600000)/60000)+'m';ws4r.push([sh.id.slice(-6),sh.cashier,fmtD(sh.startTime),fmtT(sh.startTime),sh.endTime?fmtT(sh.endTime):'Still Open',dur,Math.round(sh.openCash),sh.closeCash!=null?Math.round(sh.closeCash):'—',sh.closeCash!=null?Math.round(sh.closeCash-sh.openCash):'—',shS.length,Math.round(shr),Math.round(shd),sh.endTime?'Closed':'Active',[sh.notes,sh.closeNotes].filter(Boolean).join(' | ')]);});
   const ws4=XLSX.utils.aoa_to_sheet(ws4r);ws4['!cols']=[{wch:8},{wch:16},{wch:14},{wch:12},{wch:12},{wch:10},{wch:18},{wch:18},{wch:16},{wch:8},{wch:16},{wch:16},{wch:10},{wch:30}];XLSX.utils.book_append_sheet(wb,ws4,'⏱ Shifts');
@@ -2816,7 +2885,7 @@ window.exhSelectPayment = guard(async function(pmId) {
       shiftId:      null,  // exhibition cash is not part of the shop's shift drawer
       customerId:   null,
       customerName: null,
-      items: exhCart.map(r=>{ const p=getProd(r.pid); const effectivePrice=r.gift?0:p.price; return{name:p.name,bar:p.bar,price:effectivePrice,cost:r.gift?0:p.cost,qty:r.qty,line:effectivePrice*r.qty,gift:r.gift||false}; }),
+      items: exhCart.map(r=>{ const p=getProd(r.pid); const effectivePrice=r.gift?0:p.price; return{name:p.name,bar:p.bar,cat:p.cat||null,price:effectivePrice,cost:r.gift?0:p.cost,qty:r.qty,line:effectivePrice*r.qty,gift:r.gift||false}; }),
       subtotal:sub, discount:sub-total, total,
       note: (document.getElementById('exh-sale-note').value||'').trim()||null,
       paymentMethod: pm.name||null, paymentMethodId: pmId, paymentIcon: pm.icon||'💳',
@@ -3364,6 +3433,8 @@ window.endShift      = endShift;
 window.dismissStartupAlert = dismissStartupAlert;
 window.renderGrid    = renderGrid;
 window.renderReports = renderReports;
+window.renderProdTable = renderProdTable;  // used by the Products search box (oninput)
+window.renderExpenses  = renderExpenses;   // used by the Expenses search box (oninput)
 window.renderCustomers = renderCustomers;
 window.renderUsers   = renderUsers;
 window.renderShifts  = renderShifts;
