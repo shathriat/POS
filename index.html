@@ -774,7 +774,7 @@ tbody tr:hover{background:var(--sur2);}
     <div class="frow"><div class="fl" style="margin:0"><label>Name *</label><input class="fi" id="np-name" placeholder="Product name"></div><div class="fl" style="margin:0"><label>Barcode *</label><input class="fi" id="np-bar" placeholder="Barcode" style="font-family:'DM Mono',monospace"></div></div>
     <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0"><label>Price (IQD) *</label><input class="fi" id="np-price" type="number" min="0" step="250" placeholder="e.g. 12500"></div><div class="fl" style="margin:0"><label>Category</label><select class="fi" id="np-cat"></select></div></div>
     <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0"><label>Stock Qty</label><input class="fi" id="np-stock" type="number" min="0" step="1" placeholder="20"></div><div class="fl" style="margin:0"><label>Alert When Below</label><input class="fi" id="np-threshold" type="number" min="0" step="1" placeholder="5"></div></div>
-    <div class="fl" style="margin-top:10px"><label>Emoji</label><input class="fi" id="np-emoji" placeholder="🎨"></div>
+    <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0" id="np-cost-wrap"><label>Cost (IQD)</label><input class="fi" id="np-cost" type="number" min="0" step="250" placeholder="e.g. 8000"></div><div class="fl" style="margin:0"><label>Emoji</label><input class="fi" id="np-emoji" placeholder="🎨"></div></div>
     <div class="fl" style="margin-top:8px"><label>Image (optional)</label><label class="file-lbl" for="np-img">📎 Choose image</label><input type="file" id="np-img" accept="image/*" style="display:none" onchange="prevImg(this,'np-prev')"><div id="np-prev" style="margin-top:5px"></div></div>
     <div class="modal-foot"><button class="btn-s" id="btn-cancel-addprod">Cancel</button><button class="btn-p" id="btn-do-addprod">Add Product</button></div>
   </div>
@@ -784,7 +784,7 @@ tbody tr:hover{background:var(--sur2);}
     <div class="frow"><div class="fl" style="margin:0"><label>Name</label><input class="fi" id="ep-name"></div><div class="fl" style="margin:0"><label>Barcode</label><input class="fi" id="ep-bar" style="font-family:'DM Mono',monospace"></div></div>
     <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0"><label>Price (IQD)</label><input class="fi" id="ep-price" type="number" min="0" step="250"></div><div class="fl" style="margin:0"><label>Category</label><select class="fi" id="ep-cat"></select></div></div>
     <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0"><label>Stock Qty</label><input class="fi" id="ep-stock" type="number" min="0" step="1"></div><div class="fl" style="margin:0"><label>Alert When Below</label><input class="fi" id="ep-threshold" type="number" min="0" step="1"></div></div>
-    <div class="fl" style="margin-top:10px"><label>Emoji</label><input class="fi" id="ep-emoji"></div>
+    <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0" id="ep-cost-wrap"><label>Cost (IQD)</label><input class="fi" id="ep-cost" type="number" min="0" step="250"></div><div class="fl" style="margin:0"><label>Emoji</label><input class="fi" id="ep-emoji"></div></div>
     <input type="hidden" id="ep-id">
     <div class="modal-foot"><button class="btn-s" id="btn-cancel-editprod">Cancel</button><button class="btn-p" id="btn-do-saveprod">Save</button></div>
   </div>
@@ -1020,6 +1020,7 @@ const PLUS_EDIT_MS = 30000;
 // Seconds left for a Cashier Plus to change a product they just added (0 = locked)
 const plusSecondsLeft = p => (p && p.createdById===ME?.id && p.createdAtMs) ? Math.max(0, Math.ceil((p.createdAtMs+PLUS_EDIT_MS-Date.now())/1000)) : 0;
 const canModifyProd = p => !isPlus() || plusSecondsLeft(p)>0;
+const canSeeCost = () => !!(ME && (ME.role==='admin' || ME.role==='subadmin'));
 const stockStatus = p => p.stock===0?'out':(p.threshold>0&&p.stock<=p.threshold?'warn':'ok');
 
 // ══════════════════════════════════════════
@@ -1225,6 +1226,8 @@ function setupUI() {
   if (addCustBtn) addCustBtn.style.display = isCashierRole() ? 'none' : '';
   // Cashier Plus can only view and add products — no categories, export or bulk tools
   ['btn-addcat','btn-export-products'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', isPlus()));
+  // Cost is private (profit info) — the cost box in the product forms is for admins and sub-admins only
+  ['np-cost-wrap','ep-cost-wrap'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', !canSeeCost()));
   document.getElementById('top-name').textContent = ME.name;
   const rb = document.getElementById('top-role');
   rb.textContent = roleLabel(ME.role);
@@ -2323,11 +2326,12 @@ window.addProd=async function(){
   const img=document.getElementById('np-prev').dataset.src||null;
   const stock=parseInt(document.getElementById('np-stock').value)||0;
   const threshold=parseInt(document.getElementById('np-threshold').value)||0;
+  const cost=canSeeCost()?Math.max(0,parseFloat(document.getElementById('np-cost').value)||0):0;
   if(!name||!bar){toast('Name and barcode required','err');return;}
   if(DB.products.find(p=>p.bar===bar)){toast('Barcode already exists','err');return;}
   showLoading('Saving...');
   const meta={createdBy:ME.name,createdById:ME.id,createdAtMs:Date.now()};
-  try{const ref=await addDoc(COL.products(),{name,bar,price,cost:0,cat,emoji,img,stock,threshold,...meta});if(!getProd(ref.id))DB.products.push({id:ref.id,name,bar,price,cost:0,cat,emoji,img,stock,threshold,...meta});['np-name','np-bar','np-price','np-emoji','np-stock','np-threshold'].forEach(id=>document.getElementById(id).value='');const prev=document.getElementById('np-prev');prev.innerHTML='';delete prev.dataset.src;closeM('m-addprod');renderMgmt();renderGrid();renderChips();writeLog('product_added',{id:ref.id,name,price,stock});if(isPlus())showPlusCountdown(ref.id,name);else toast('Product added','ok');}
+  try{const ref=await addDoc(COL.products(),{name,bar,price,cost,cat,emoji,img,stock,threshold,...meta});if(!getProd(ref.id))DB.products.push({id:ref.id,name,bar,price,cost,cat,emoji,img,stock,threshold,...meta});['np-name','np-bar','np-price','np-cost','np-emoji','np-stock','np-threshold'].forEach(id=>document.getElementById(id).value='');const prev=document.getElementById('np-prev');prev.innerHTML='';delete prev.dataset.src;closeM('m-addprod');renderMgmt();renderGrid();renderChips();writeLog('product_added',{id:ref.id,name,price,stock});if(isPlus())showPlusCountdown(ref.id,name);else toast('Product added','ok');}
   catch(e){toast('Error: '+e.message,'err');}hideLoading();
 };
 // ── Product & Category Excel Export ──
@@ -2414,12 +2418,14 @@ window.openEditProd=function(id){
   document.getElementById('ep-name').value=p.name;document.getElementById('ep-bar').value=p.bar;
   document.getElementById('ep-price').value=p.price;document.getElementById('ep-emoji').value=p.emoji||'';
   document.getElementById('ep-stock').value=p.stock??0;document.getElementById('ep-threshold').value=p.threshold??0;
+  document.getElementById('ep-cost').value=Math.round(p.cost||0);
   document.getElementById('ep-id').value=id;fillCatSel('ep-cat',p.cat);openM('m-editprod');
 };
 window.saveProd=async function(){
   const id=document.getElementById('ep-id').value;const p=getProd(id);if(!p)return;
   if(!canModifyProd(p)){closeM('m-editprod');toast(PLUS_LOCK_MSG,'err');return;}
   const updates={name:document.getElementById('ep-name').value.trim()||p.name,bar:document.getElementById('ep-bar').value.trim()||p.bar,price:parseFloat(document.getElementById('ep-price').value)||p.price,cat:document.getElementById('ep-cat').value||null,emoji:document.getElementById('ep-emoji').value.trim(),stock:parseInt(document.getElementById('ep-stock').value)||0,threshold:parseInt(document.getElementById('ep-threshold').value)||0};
+  if(canSeeCost()) updates.cost=Math.max(0,parseFloat(document.getElementById('ep-cost').value)||0);
   showLoading('Saving...');
   try{await updateDoc(doc(db,'products',id),updates);Object.assign(p,updates);closeM('m-editprod');renderMgmt();renderGrid();writeLog('product_updated',{id,updates});toast('Product updated','ok');}
   catch(e){toast('Error: '+e.message,'err');}hideLoading();
