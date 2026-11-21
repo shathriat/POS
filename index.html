@@ -599,6 +599,7 @@ tbody tr:hover{background:var(--sur2);}
         <div class="stats-grid" id="stats-grid"></div>
         <div class="rep-tbl" id="rep-tbl"></div>
         <div style="margin-top:8px;font-size:11px;color:var(--tx3);text-align:center">💡 Click any row to view the full receipt</div>
+        <div id="rep-debt-section" style="margin-top:22px;"></div>
         <div id="rep-separate-section" style="margin-top:22px;"></div>
         <div id="rep-books-section" style="margin-top:22px;"></div>
         <div id="rep-exh-section" style="margin-top:22px;"></div>
@@ -915,6 +916,20 @@ tbody tr:hover{background:var(--sur2);}
     </div>
     <div id="exh-items-wrap" style="max-height:55vh;overflow:auto"></div>
     <div class="modal-foot"><button class="btn-s" onclick="closeM('m-exh-items')">Done</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="m-debt">
+  <div class="modal" style="max-width:380px">
+    <h3>📒 Debt — Pay Later</h3>
+    <div class="modal-sub">Who owes this money? It will show in Reports until it is paid.</div>
+    <div class="fl"><label>Name *</label><input class="fi" id="debt-name" placeholder="Customer name"></div>
+    <div class="fl"><label>Phone Number *</label><input class="fi" id="debt-phone" type="tel" placeholder="07xx-xxx-xxxx"></div>
+    <div class="fl"><label>Note (optional)</label><input class="fi" id="debt-note" placeholder="e.g. will pay on Friday"></div>
+    <div id="debt-total" style="font-size:13px;color:var(--tx2);margin-top:4px"></div>
+    <div class="modal-foot">
+      <button class="btn-s" onclick="closeM('m-debt')">Cancel</button>
+      <button class="btn-p" onclick="window.confirmDebt()">📒 Save as Debt</button>
+    </div>
   </div>
 </div>
 <div class="modal-bg" id="m-payment">
@@ -1668,13 +1683,40 @@ function doCheckout() {
   if (!cart.length) return;
   // Build payment method buttons and open modal
   const grid = document.getElementById('payment-methods-grid');
-  if (!DB.paymentMethods.length) {
-    grid.innerHTML = `<div style="grid-column:1/-1;padding:16px;text-align:center;color:var(--tx3);font-size:13px;">No payment methods yet.<br>Go to <strong>⚙️ Settings</strong> to add them.</div>`;
-    openM('m-payment'); return;
-  }
-  grid.innerHTML = paymentButtonsHTML(m => `window.selectPayment('${m.id}','${(m.name||'').replace(/'/g,"\\'")}','${m.icon||'💳'}')`);
+  const debtBtn = `<button onclick="window.openDebtForm()"
+      style="grid-column:1/-1;padding:14px 8px;border:2px dashed var(--amber);border-radius:var(--r);background:var(--amber-l);color:var(--amber);font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+      <span style="font-size:22px">📒</span>Debt — pay later</button>`;
+  grid.innerHTML = (DB.paymentMethods.length
+    ? paymentButtonsHTML(m => `window.selectPayment('${m.id}','${(m.name||'').replace(/'/g,"\\'")}','${m.icon||'💳'}')`)
+    : `<div style="grid-column:1/-1;padding:16px;text-align:center;color:var(--tx3);font-size:13px;">No payment methods yet.<br>Go to <strong>⚙️ Settings</strong> to add them.</div>`) + debtBtn;
   openM('m-payment');
 }
+// ── DEBT: sale saved now, money collected later ──
+const DEBT_PM_ID = '__debt';
+const isDebtSale = s => !!s.debt;
+window.openDebtForm = function() {
+  closeM('m-payment');
+  document.getElementById('debt-name').value  = selectedCustomer ? selectedCustomer.name : '';
+  document.getElementById('debt-phone').value = selectedCustomer ? (selectedCustomer.phone||'') : '';
+  document.getElementById('debt-note').value  = '';
+  document.getElementById('debt-total').innerHTML = 'Amount owed: <b style="color:var(--amber);font-family:\'DM Mono\',monospace">'+fmt(getTotal())+'</b>';
+  openM('m-debt');
+  setTimeout(()=>document.getElementById(document.getElementById('debt-name').value?'debt-phone':'debt-name').focus(), 50);
+};
+window.confirmDebt = function() {
+  const name  = document.getElementById('debt-name').value.trim();
+  const phone = document.getElementById('debt-phone').value.trim();
+  const note  = document.getElementById('debt-note').value.trim();
+  if (!name)  { toast('Enter the name of the person who owes','err'); return; }
+  if (!phone) { toast('Enter a phone number','err'); return; }
+  closeM('m-debt');
+  window.selectPayment(DEBT_PM_ID, 'Debt', '📒', { name, phone, note });
+};
+window.markDebtPaid = function(id) {
+  const s = DB.sales.find(x=>x.id===id); if (!s) return;
+  if (!confirm(`Mark the debt of ${s.debtName||'this customer'} (${fmt(s.total)}) as paid?`)) return;
+  window.markSalePaid(id);
+};
 // Payment method buttons for the checkout modal; onclickFor(m) returns the button's onclick code
 function paymentButtonsHTML(onclickFor) {
   return DB.paymentMethods.map(m=>`
@@ -1685,7 +1727,7 @@ function paymentButtonsHTML(onclickFor) {
       <span style="font-size:28px">${m.icon||'💳'}</span>${m.name}
     </button>`).join('');
 }
-window.selectPayment = async function(pmId, pmName, pmIcon) {
+window.selectPayment = async function(pmId, pmName, pmIcon, debt) {
   closeM('m-payment');
   const sub=getSubtotal(), total=getTotal();
   showLoading('Processing sale...');
@@ -1701,6 +1743,7 @@ window.selectPayment = async function(pmId, pmName, pmIcon) {
       subtotal:sub, discount:sub-total, total,
       note: (document.getElementById('sale-note')?.value||'').trim()||null,
       paymentMethod: pmName, paymentMethodId: pmId, paymentIcon: pmIcon,
+      ...(debt ? { debt:true, debtName:debt.name, debtPhone:debt.phone, debtNote:debt.note||null, paid:false } : {}),
     };
     const saleRef = await addDoc(COL.sales(), saleData);
     await Promise.all(cart.map(r => {
@@ -1716,7 +1759,7 @@ window.selectPayment = async function(pmId, pmName, pmIcon) {
       else toast('⚠ '+p.name+' LOW: '+p.stock+' left','warn');
     });
     const sale = { id:saleRef.id, ...saleData, date: new Date().toISOString() };
-    writeLog('sale_created', { saleId:saleRef.id, total, paymentMethod:pmName, items:saleData.items.length });
+    writeLog(debt?'debt_sale_created':'sale_created', { saleId:saleRef.id, total, paymentMethod:pmName, items:saleData.items.length, ...(debt?{debtName:debt.name,debtPhone:debt.phone}:{}) });
     const noteEl=document.getElementById('sale-note'); if(noteEl) noteEl.value='';
     selectedCustomer=null; clearCustomer(); renderGrid();
     hideLoading();
@@ -1737,6 +1780,7 @@ function showReceipt(s, isNew) {
     ${s.customerName?`<small>Customer: ${s.customerName}</small><br>`:''}
     ${sh?`<small>Shift — ${sh.cashier}</small><br>`:''}
     ${s.exhibitionName?`<small>🎪 ${s.exhibitionName}</small><br>`:''}
+    ${s.debt?`<small style="color:var(--amber);font-weight:700">📒 Debt — ${escapeHtml(s.debtName||'')} · ${escapeHtml(s.debtPhone||'')} · ${s.paid?'✅ Paid':'Unpaid'}</small><br>`:''}
     <small style="color:var(--tx3)">Sale #${s.id.slice(-6)}</small></div>
     <hr class="rdiv">${rows}<hr class="rdiv">
     <div class="rrow"><span>Subtotal</span><span>${fmt(s.subtotal)}</span></div>
@@ -2081,23 +2125,30 @@ function renderReports() {
   const exhSales=allSales.filter(isExhSale);
   const shopAll=allSales.filter(s=>!isExhSale(s));
   const sepSales=shopAll.filter(isSeparateSale);
-  const sales=shopAll.filter(s=>!isSeparateSale(s));
+  // Unpaid debts are not money in yet — they count as revenue once marked paid
+  const sales=shopAll.filter(s=>!isSeparateSale(s)&&!(isDebtSale(s)&&!s.paid));
+  // 📒 Debts: every unpaid debt (any date) + debts paid in this period
+  const openDebts=DB.sales.filter(s=>isDebtSale(s)&&!s.paid&&!isExhSale(s)).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const paidDebts=shopAll.filter(s=>isDebtSale(s)&&s.paid);
+  const owed=openDebts.reduce((a,s)=>a+s.total,0);
   // Shop profit is split: other products vs books
   const main=groupTotals(sales, i=>!isBookItem(i));
   const books=groupTotals(sales, isBookItem);
   const exh=groupTotals(exhSales, ()=>true);
   // Payment method breakdown — the shop's money only (methods marked "separate" are shown below instead)
   const pmBreakdown={};
-  sales.forEach(s=>{const k=s.paymentMethod||'Unspecified';if(!pmBreakdown[k])pmBreakdown[k]={total:0,count:0,icon:s.paymentIcon||'💳'};pmBreakdown[k].total+=s.total;pmBreakdown[k].count++;});
+  sales.forEach(s=>{const k=isDebtSale(s)?'Debt (paid)':(s.paymentMethod||'Unspecified');if(!pmBreakdown[k])pmBreakdown[k]={total:0,count:0,icon:s.paymentIcon||'💳'};pmBreakdown[k].total+=s.total;pmBreakdown[k].count++;});
   const pmCards=Object.entries(pmBreakdown).map(([k,v])=>`<div class="stat-card"><div class="slbl">${v.icon} ${k}</div><div class="sval" style="font-size:15px">${fmt(v.total)}</div><div class="ssub">${v.count} sale${v.count!==1?'s':''} · shop</div></div>`).join('');
   // One card per separate-flagged payment method, right next to Revenue — shows what's still OWED (pending), not yet settled
   const sepBreakdown={};
   sepSales.forEach(s=>{const k=s.paymentMethod||'Unspecified';if(!sepBreakdown[k])sepBreakdown[k]={total:0,count:0,pendingTotal:0,pendingCount:0,icon:s.paymentIcon||'🚚'};sepBreakdown[k].total+=s.total;sepBreakdown[k].count++;if(!s.paid){sepBreakdown[k].pendingTotal+=s.total;sepBreakdown[k].pendingCount++;}});
   const sepCards=Object.entries(sepBreakdown).map(([k,v])=>`<div class="stat-card" style="border-color:var(--or);background:var(--or-l)"><div class="slbl">${v.icon} ${k} <small style="font-weight:400;text-transform:none">(owed)</small></div><div class="sval" style="color:var(--or)">${fmt(v.pendingTotal)}</div><div class="ssub" style="color:var(--or)">${v.pendingCount} pending of ${v.count}</div></div>`).join('');
+  const debtCard=openDebts.length?`<div class="stat-card" style="border:1.5px solid var(--amber);background:var(--amber-l)"><div class="slbl">📒 Debts <small style="font-weight:400;text-transform:none">(owed)</small></div><div class="sval" style="color:var(--amber)">${fmt(owed)}</div><div class="ssub" style="color:var(--amber)">${openDebts.length} unpaid</div></div>`:'';
   const booksCard=books.qty?`<div class="stat-card" style="border-color:var(--gr)"><div class="slbl">📚 Books <small style="font-weight:400;text-transform:none">(separate)</small></div><div class="sval">${fmt(books.rev)}</div><div class="ssub">${books.qty} sold · profit ${fmt(books.profit)}</div></div>`:'';
   const exhCard=exhSales.length?`<div class="stat-card" style="border-color:var(--or)"><div class="slbl">🎪 Exhibition <small style="font-weight:400;text-transform:none">(separate)</small></div><div class="sval">${fmt(exh.rev)}</div><div class="ssub">${exhSales.length} sale${exhSales.length!==1?'s':''} · profit ${fmt(exh.profit)}</div></div>`:'';
   document.getElementById('stats-grid').innerHTML=`
     <div class="stat-card"><div class="slbl">Revenue${books.qty?' <small style="font-weight:400;text-transform:none">(excl. books)</small>':''}</div><div class="sval">${fmt(main.rev)}</div><div class="ssub">${sales.length} transactions</div></div>
+    ${debtCard}
     ${sepCards}
     <div class="stat-card"><div class="slbl">Cost</div><div class="sval">${fmt(main.cost)}</div></div>
     <div class="stat-card"><div class="slbl">Profit</div><div class="sval" style="color:var(--gr)">${fmt(main.profit)}</div><div class="ssub">${main.rev>0?(main.profit/main.rev*100).toFixed(1)+'% margin':'—'}</div></div>
@@ -2105,6 +2156,26 @@ function renderReports() {
     ${booksCard}
     ${exhCard}
     ${pmCards}`;
+  // 📒 Debts section
+  const debtRows=[...openDebts,...paidDebts];
+  document.getElementById('rep-debt-section').innerHTML=!debtRows.length?'':`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap">
+      <div style="font-size:11px;font-weight:700;color:var(--amber);text-transform:uppercase;letter-spacing:.5px">📒 Debts</div>
+      ${openDebts.length?`<span style="font-size:12px;color:var(--amber);font-weight:600">${openDebts.length} unpaid — ${fmt(owed)} owed</span>`:'<span style="font-size:12px;color:var(--gr);font-weight:600">✓ No unpaid debts</span>'}
+      <span style="font-size:11px;color:var(--tx3)">Unpaid debts show for every date · paid ones only for this period</span>
+    </div>
+    <div class="rep-tbl"><table>
+      <thead><tr><th>#</th><th>Date</th><th>Name</th><th>Phone</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead>
+      <tbody>${debtRows.map(s=>`<tr>
+        <td class="rep-row-clickable" style="font-family:'DM Mono',monospace;color:var(--tx3)" onclick="window.openSaleById('${s.id}')">#${s.id.slice(-6)}</td>
+        <td class="rep-row-clickable" style="font-size:12px;white-space:nowrap" onclick="window.openSaleById('${s.id}')">${fmtD(s.date)}</td>
+        <td class="rep-row-clickable" style="font-weight:600" onclick="window.openSaleById('${s.id}')">${escapeHtml(s.debtName||'—')}${s.debtNote?`<br><small style="font-weight:400;color:var(--tx3)">${escapeHtml(s.debtNote)}</small>`:''}</td>
+        <td style="font-family:'DM Mono',monospace;white-space:nowrap">${s.debtPhone?`<a href="tel:${escapeHtml(s.debtPhone)}" style="color:var(--tx)">${escapeHtml(s.debtPhone)}</a>`:'—'}</td>
+        <td class="rep-row-clickable" style="font-size:12px;color:var(--tx2)" onclick="window.openSaleById('${s.id}')">${s.items.map(i=>escapeHtml(i.name)+' ×'+i.qty).join(', ')}</td>
+        <td style="font-family:'DM Mono',monospace;font-weight:700;color:${s.paid?'var(--gr)':'var(--amber)'}">${fmt(s.total)}</td>
+        <td>${s.paid?`<span style="color:var(--gr);font-weight:700;font-size:11px">✓ Paid</span>${s.paidAt?`<br><small style="color:var(--tx3)">${fmtD(s.paidAt)}</small>`:''}`:'<span style="color:var(--amber);font-weight:700;font-size:11px">Unpaid</span>'}</td>
+        <td>${s.paid?'':`<button class="btn-p" style="font-size:11px;padding:4px 9px" onclick="window.markDebtPaid('${s.id}')">💰 Paid</button>`}</td>
+      </tr>`).join('')}</tbody></table></div>`;
   const sepWrap=document.getElementById('rep-separate-section');
   if(!sepSales.length){sepWrap.innerHTML='';}
   else{
@@ -2119,7 +2190,7 @@ function renderReports() {
   }
   // 📚 Books sold in the selected period — one row per book (shop + exhibition)
   const bookWrap=document.getElementById('rep-books-section');
-  const bookRows=bookSummary([...sales,...sepSales,...exhSales]);
+  const bookRows=bookSummary(allSales);
   const bT=bookRows.reduce((a,b)=>({qty:a.qty+b.qty,shop:a.shop+b.shopQty,exh:a.exh+b.exhQty,rev:a.rev+b.rev,profit:a.profit+b.profit}),{qty:0,shop:0,exh:0,rev:0,profit:0});
   bookWrap.innerHTML=`
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap">
@@ -2162,7 +2233,9 @@ window.exportExcel = function() {
   const exhSales=allSales.filter(isExhSale);
   const shopAll=allSales.filter(s=>!isExhSale(s));
   const sepSales=shopAll.filter(isSeparateSale);
-  const sales=shopAll.filter(s=>!isSeparateSale(s));
+  const sales=shopAll.filter(s=>!isSeparateSale(s)&&!(isDebtSale(s)&&!s.paid));
+  const openDebts=DB.sales.filter(s=>isDebtSale(s)&&!s.paid&&!isExhSale(s)).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const paidDebts=shopAll.filter(s=>isDebtSale(s)&&s.paid);
   const wb=XLSX.utils.book_new();
   const now=new Date();
   const pl={today:'Today',week:'This Week',month:'This Month',all:'All Time',custom:'Custom Range'}[repPeriod]||repPeriod;
@@ -2177,6 +2250,7 @@ window.exportExcel = function() {
     ['SHOP — PRODUCTS (excludes books, exhibition and separate payment methods)',''],['Shop Transactions',sales.length],['Items Sold',main.qty],['Net Revenue (IQD)',R(main.rev)],['Discounts (IQD)',R(main.disc)],['Total Cost (IQD)',R(main.cost)],['Gross Profit (IQD)',R(main.profit)],['Profit Margin (%)',pct(main)],[''],
     ['📚 BOOKS (kept separate)',''],['Books Sold',books.qty],['Net Revenue (IQD)',R(books.rev)],['Discounts (IQD)',R(books.disc)],['Total Cost (IQD)',R(books.cost)],['Gross Profit (IQD)',R(books.profit)],['Profit Margin (%)',pct(books)],[''],
     ['🎪 EXHIBITION (kept separate)',''],['Exhibition Sales',exhSales.length],['Items Sold',exh.qty],['Net Revenue (IQD)',R(exh.rev)],['Discounts (IQD)',R(exh.disc)],['Total Cost (IQD)',R(exh.cost)],['Gross Profit (IQD)',R(exh.profit)],['Profit Margin (%)',pct(exh)],[''],
+    ['📒 DEBTS',''],['Unpaid Debts (all dates)',openDebts.length],['Total Owed (IQD)',R(openDebts.reduce((a,s)=>a+s.total,0))],['Debts Paid in Period',paidDebts.length],['Paid Total (IQD)',R(paidDebts.reduce((a,s)=>a+s.total,0))],[''],
     ['🚚 SEPARATE PAYMENT METHODS (kept out of the daily report)',''],['Separate Orders',sepSales.length],['Separate Total (IQD)',sepTotal],['Pending (not yet settled)',sepPending.length],['Pending Total (IQD)',sepPendingTotal]]);
   ws1['!cols']=[{wch:44},{wch:22}];XLSX.utils.book_append_sheet(wb,ws1,'📊 Summary');
   const ws2r=[['Sale #','Date','Time','Cashier','Shift','Customer','Items Qty','Items Detail','Subtotal (IQD)','Discount (IQD)','Total (IQD)']];
@@ -2187,13 +2261,18 @@ window.exportExcel = function() {
     [...sepSales].sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(s=>ws5r.push(['#'+s.id.slice(-6),fmtD(s.date),fmtT(s.date),s.cashier,s.paymentMethod||'—',s.customerName||'Walk-in',s.items.reduce((a,i)=>a+i.qty,0),s.items.map(i=>i.name+' ×'+i.qty).join(', '),Math.round(s.subtotal),Math.round(s.discount),Math.round(s.total),s.paid?'Paid':'Pending']));
     const ws5=XLSX.utils.aoa_to_sheet(ws5r);ws5['!cols']=[{wch:8},{wch:14},{wch:10},{wch:16},{wch:14},{wch:18},{wch:10},{wch:50},{wch:16},{wch:16},{wch:16},{wch:10}];XLSX.utils.book_append_sheet(wb,ws5,'🚚 Separate');
   }
+  if(openDebts.length||paidDebts.length){
+    const dr=[['Sale #','Date','Name','Phone','Note','Cashier','Items Detail','Total (IQD)','Status','Paid On']];
+    [...openDebts,...paidDebts].forEach(s=>dr.push(['#'+s.id.slice(-6),fmtD(s.date),s.debtName||'',s.debtPhone||'',s.debtNote||'',s.cashier,s.items.map(i=>i.name+' ×'+i.qty).join(', '),R(s.total),s.paid?'Paid':'Unpaid',s.paidAt?fmtD(s.paidAt):'']));
+    const wsd=XLSX.utils.aoa_to_sheet(dr);wsd['!cols']=[{wch:8},{wch:14},{wch:22},{wch:16},{wch:24},{wch:14},{wch:46},{wch:14},{wch:10},{wch:14}];XLSX.utils.book_append_sheet(wb,wsd,'📒 Debts');
+  }
   // Item-level sheets: products, books and exhibition each get their own
   const itemHdr=['Sale #','Date','Time','Cashier','Customer','Product','Category','Barcode','Unit Price (IQD)','Qty','Line Total (IQD)','Net After Discount (IQD)','Unit Cost (IQD)','Line Profit (IQD)'];
   const itemCols=[{wch:8},{wch:14},{wch:10},{wch:16},{wch:18},{wch:26},{wch:16},{wch:14},{wch:16},{wch:6},{wch:16},{wch:20},{wch:16},{wch:16}];
   const itemSheet=(list,pred,name)=>{const rows=[itemHdr];[...list].sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(s=>{const r=s.subtotal>0?s.total/s.subtotal:1;s.items.filter(pred).forEach(i=>{const net=(i.line||0)*r;rows.push(['#'+s.id.slice(-6),fmtD(s.date),fmtT(s.date),s.cashier,s.customerName||'Walk-in',i.name,getCat(itemCatId(i))?.name||'—',i.bar,R(i.price),i.qty,R(i.line||0),R(net),R(i.cost||0),R(net-(i.cost||0)*i.qty)]);});});const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=itemCols;XLSX.utils.book_append_sheet(wb,ws,name);};
   itemSheet(sales,i=>!isBookItem(i),'📦 Item Detail');
   if(books.qty) itemSheet(sales,isBookItem,'📚 Books');
-  const bs=bookSummary([...sales,...sepSales,...exhSales]);
+  const bs=bookSummary(allSales);
   if(bs.length){
     const rows=[['Book','Barcode','Sold in Shop','Sold at Exhibition','Total Qty','Revenue (IQD)','Cost (IQD)','Profit (IQD)']];
     bs.forEach(b=>rows.push([b.name,b.bar,b.shopQty,b.exhQty,b.qty,R(b.rev),R(b.cost),R(b.profit)]));
