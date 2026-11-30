@@ -438,7 +438,9 @@ tbody tr:hover{background:var(--sur2);}
   .cust-acts .btn-s,.cust-acts .btn-d,.user-acts .btn-s,.user-acts .btn-d{padding:7px 10px;}
   /* Modals */
   .modal{width:calc(100% - 20px);padding:18px 16px;max-height:88vh;max-height:88dvh;border-radius:14px;}
-  .frow{grid-template-columns:1fr;}
+  .frow,.frow3{grid-template-columns:1fr;}
+  .inv-toolbar #inv-q{max-width:none;flex-basis:100%;}
+  .inv-bar-row{grid-template-columns:90px 1fr auto;}
   .modal-foot{flex-wrap:wrap;}
   .modal-foot button{flex:1;min-width:110px;}
   /* Toasts sit above the POS tabs */
@@ -454,6 +456,41 @@ tbody tr:hover{background:var(--sur2);}
   .label{break-inside:avoid;page-break-inside:avoid;}
 }
 .frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.frow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;}
+/* INVENTORY REPORTS */
+#v-inventory{flex-direction:column;overflow:hidden;}
+.inv-tabs{display:flex;gap:4px;padding:10px 12px 0;background:var(--sur);border-bottom:1px solid var(--bdr);flex-shrink:0;overflow-x:auto;}
+.inv-tab{padding:8px 14px;border:none;background:transparent;font-size:13px;font-weight:600;color:var(--tx2);border-bottom:2.5px solid transparent;white-space:nowrap;}
+.inv-tab.active{color:var(--gr);border-bottom-color:var(--gr);}
+.inv-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--sur);border-bottom:1px solid var(--bdr);flex-shrink:0;}
+.inv-toolbar .fi{width:auto;padding:6px 10px;}
+.inv-toolbar #inv-q{min-width:200px;flex:1;max-width:320px;}
+.inv-lbl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--tx2);white-space:nowrap;}
+.inv-dd{position:relative;}
+.inv-dd-menu{display:none;position:absolute;top:100%;left:0;margin-top:4px;background:var(--sur);border:1.5px solid var(--bdr);border-radius:var(--rs);box-shadow:var(--sh-lg);z-index:60;min-width:210px;padding:6px;}
+.inv-dd-menu.open{display:block;}
+.inv-dd-menu label{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;font-size:13px;cursor:pointer;}
+.inv-dd-menu label:hover{background:var(--sur2);}
+.inv-fcount{background:var(--gr);color:#fff;border-radius:8px;padding:0 6px;font-size:10px;margin-left:3px;}
+.inv-hint{font-size:12px;color:var(--tx3);padding:8px 12px 0;}
+.inv-tbl td.num,.inv-tbl th.num{text-align:right;font-family:'DM Mono',monospace;white-space:nowrap;}
+.inv-tbl tr.inv-grp td{background:var(--gr-l);color:var(--gr);font-weight:700;font-size:12px;}
+.inv-tbl tr.inv-sub td{background:var(--sur2);font-weight:700;font-size:12px;}
+.inv-tbl tr.inv-total td{background:var(--tx);color:#fff;font-weight:700;}
+.inv-tbl tbody tr.inv-total:hover,.inv-tbl tbody tr.inv-grp:hover{background:inherit;}
+.inv-pill{display:inline-block;font-size:10px;font-weight:700;padding:1px 7px;border-radius:7px;}
+.inv-pill.in{background:var(--gr-l);color:var(--gr);}.inv-pill.out{background:var(--re-l);color:var(--re);}.inv-pill.warn{background:var(--amber-l);color:var(--amber);}.inv-pill.ok{background:var(--gr-l);color:var(--gr);}
+.inv-sec-title{font-size:11px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px;margin:18px 0 8px;}
+.inv-bars{background:var(--sur);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:12px;}
+.inv-bar-row{display:grid;grid-template-columns:minmax(110px,180px) 1fr minmax(90px,auto);gap:10px;align-items:center;margin-bottom:7px;font-size:12px;}
+.inv-bar-track{height:16px;background:var(--sur2);border-radius:5px;overflow:hidden;}
+.inv-bar-fill{height:100%;background:var(--gr);border-radius:5px;}
+.pt-bulkbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:9px 12px;background:var(--gr-l);border:1.5px solid var(--gr);border-radius:var(--rs);font-size:13px;font-weight:600;color:var(--gr);}
+.pt-chk{width:16px;height:16px;cursor:pointer;accent-color:var(--gr);}
+tr.pt-sel td{background:var(--gr-l);}
+.imp-chg{background:var(--amber-l);font-weight:700;}
+.inv-flag{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--re-l);color:var(--re);margin:1px 2px 1px 0;white-space:nowrap;}
+.inv-bar-val{font-family:'DM Mono',monospace;font-weight:700;text-align:right;}
 .file-lbl{display:inline-block;padding:7px 11px;border:1.5px dashed var(--bdr);border-radius:var(--rs);font-size:12px;color:var(--tx3);cursor:pointer;margin-top:3px;}
 .file-lbl:hover{border-color:var(--gr);color:var(--gr);}
 /* Startup alert */
@@ -499,6 +536,7 @@ tbody tr:hover{background:var(--sur2);}
         <button class="ntab" onclick="goView('costs',this)" data-role="admin">💰 Costs</button>
         <button class="ntab" onclick="goView('expenses',this)" data-role="cashier,cashierplus,subadmin,admin">💸 Expenses</button>
         <button class="ntab" onclick="goView('reports',this)" data-role="admin">📊 Reports</button>
+        <button class="ntab" onclick="goView('inventory',this)" data-role="admin">📈 Inventory Reports</button>
         <button class="ntab" onclick="goView('shifts',this)" data-role="admin">⏱ Shifts</button>
         <button class="ntab" onclick="goView('exhibition',this)" data-role="admin">🎪 Exhibition</button>
         <button class="ntab" onclick="goView('stock',this)">🔔 Alerts</button>
@@ -562,8 +600,8 @@ tbody tr:hover{background:var(--sur2);}
     </div>
     <!-- PRODUCTS -->
     <div class="view" id="v-products">
-      <div class="view-hdr"><h2>Products &amp; Categories</h2><div style="display:flex;gap:6px"><button class="btn-excel" id="btn-export-products">📊 Export Products</button><button class="btn-s" id="btn-print-labels">🏷️ Print Labels</button><button class="btn-s" id="btn-addcat">+ Category</button><button class="btn-p" id="btn-addprod">+ Product</button></div></div>
-      <div class="prod-mgmt"><div class="cats-panel"><div class="cats-panel-hdr">Categories</div><div class="cats-list" id="cats-list"></div></div><div class="prod-mgmt-main"><div class="view-srch"><input id="mgmt-srch" type="search" placeholder="🔍 Search products by name, barcode or category..." oninput="renderProdTable()" autocomplete="off"></div><div class="prod-tbl-wrap" id="prod-tbl-wrap"></div></div></div>
+      <div class="view-hdr"><h2>Products &amp; Categories</h2><div style="display:flex;gap:6px"><button class="btn-excel" id="btn-export-products">📊 Export Products</button><button class="btn-s" id="btn-import-costs" onclick="window.openCostImport()">📥 Import Cost &amp; Company</button><input type="file" id="imp-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="window.readCostImport(this)"><button class="btn-s" id="btn-print-labels">🏷️ Print Labels</button><button class="btn-s" id="btn-addcat">+ Category</button><button class="btn-p" id="btn-addprod">+ Product</button></div></div>
+      <div class="prod-mgmt"><div class="cats-panel"><div class="cats-panel-hdr">Categories</div><div class="cats-list" id="cats-list"></div></div><div class="prod-mgmt-main"><div class="view-srch" style="display:flex;gap:8px;flex-wrap:wrap"><input id="mgmt-srch" type="search" placeholder="🔍 Search products by name, barcode, category or company..." oninput="renderProdTable()" autocomplete="off" style="flex:1;min-width:200px"><select id="mgmt-company" class="fi" style="width:auto;flex-shrink:0" onchange="renderProdTable()"><option value="">🏢 All companies</option></select><select id="mgmt-quick" class="fi" style="width:auto;flex-shrink:0" onchange="renderProdTable()"><option value="">⚡ Quick filter</option><option value="nocost">Missing cost</option><option value="nocompany">No company</option><option value="either">Missing cost or company</option></select></div><div class="prod-tbl-wrap" id="prod-tbl-wrap"></div></div></div>
     </div>
     <!-- COSTS -->
     <div class="view" id="v-costs">
@@ -590,6 +628,7 @@ tbody tr:hover{background:var(--sur2);}
             <button class="rtab" data-period="custom">📅 Custom</button>
           </div>
           <select id="rep-source" class="fi" style="width:auto;margin-left:auto;padding:6px 10px" onchange="renderReports()"><option value="">All sales</option></select>
+          <select id="rep-company" class="fi" style="width:auto;padding:6px 10px" onchange="renderReports()"><option value="">🏢 All companies</option></select>
         </div>
         <div class="rep-date-row" id="rep-date-row">
           <div style="display:flex;align-items:center;gap:7px;font-size:13px;"><label style="font-weight:600;color:var(--tx2)">From</label><input type="date" id="rep-from" class="fi" style="width:155px;padding:6px 10px" onchange="renderReports()"></div>
@@ -604,6 +643,29 @@ tbody tr:hover{background:var(--sur2);}
         <div id="rep-books-section" style="margin-top:22px;"></div>
         <div id="rep-exh-section" style="margin-top:22px;"></div>
       </div>
+    </div>
+    <!-- INVENTORY REPORTS — admin only, reports only (no stock operations) -->
+    <div class="view" id="v-inventory">
+      <div class="view-hdr"><h2>📈 Inventory Reports</h2><button class="btn-s" onclick="window.invReload()">⟳ Refresh</button></div>
+      <div class="inv-tabs" id="inv-tabs">
+        <button class="inv-tab active" data-tab="stock" onclick="window.invTab('stock')">📦 Stock</button>
+        <button class="inv-tab" data-tab="moves" onclick="window.invTab('moves')">🔁 Moves History</button>
+        <button class="inv-tab" data-tab="analysis" onclick="window.invTab('analysis')">📊 Moves Analysis</button>
+        <button class="inv-tab" data-tab="valuation" onclick="window.invTab('valuation')">💰 Valuation</button>
+      </div>
+      <div class="inv-toolbar">
+        <input id="inv-q" type="search" class="fi" placeholder="🔍 Search product, barcode, company, category..." oninput="window.renderInv()" autocomplete="off">
+        <div class="inv-dd"><button class="btn-s" style="padding:6px 11px;font-size:12px" onclick="window.invToggleFilters(event)">⚙ Filters<span id="inv-fcount"></span> ▾</button><div class="inv-dd-menu" id="inv-filters"></div></div>
+        <label class="inv-lbl">Group By <select id="inv-group" class="fi" onchange="window.renderInv()"></select></label>
+        <label class="inv-lbl" id="inv-period-wrap">Period <select id="inv-period" class="fi" onchange="window.renderInv()"><option value="day">Day</option><option value="week">Week</option><option value="month" selected>Month</option></select></label>
+        <label class="inv-lbl" id="inv-measure-wrap">Show <select id="inv-measure" class="fi" onchange="window.renderInv()"><option value="qty">Qty sold</option><option value="rev">Revenue</option><option value="gifts">Gifts count</option><option value="giftval">Gift value</option></select></label>
+        <label class="inv-lbl" id="inv-from-wrap">From <input type="date" id="inv-from" class="fi" onchange="window.renderInv()"></label>
+        <label class="inv-lbl"><span id="inv-to-lbl">To</span> <input type="date" id="inv-to" class="fi" onchange="window.renderInv()"></label>
+        <button class="btn-s" style="padding:6px 11px;font-size:12px" onclick="window.invClear()">Clear</button>
+        <div style="margin-left:auto;display:flex;gap:6px"><button class="btn-excel" style="padding:6px 12px;font-size:12px" onclick="window.invExport()">📊 Export Excel</button><button class="btn-s" style="padding:6px 12px;font-size:12px" onclick="window.invPrint()">🖨 Print</button></div>
+      </div>
+      <div class="inv-hint" id="inv-hint"></div>
+      <div class="reports-wrap" id="inv-wrap"></div>
     </div>
     <!-- MY SALES — every role: read-only list of the user's own sales (plus mistake notes) -->
     <div class="view" id="v-mysales" style="flex-direction:column;overflow:hidden;">
@@ -722,6 +784,14 @@ tbody tr:hover{background:var(--sur2);}
           <div id="pm-list"></div>
           <div id="pm-empty" style="padding:18px 14px;font-size:13px;color:var(--tx3);display:none;">No payment methods yet. Click + Add to create one.</div>
         </div>
+        <!-- Companies -->
+        <div class="cost-sec" style="max-width:520px;">
+          <div class="cost-sec-hdr" style="display:flex;align-items:center;justify-content:space-between;">
+            <span>🏢 Companies</span>
+            <button class="btn-p" style="padding:5px 11px;font-size:12px;" onclick="window.openCompanyForm()">+ Add</button>
+          </div>
+          <div id="co-list"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -773,7 +843,7 @@ tbody tr:hover{background:var(--sur2);}
 <div class="modal-bg" id="m-addprod">
   <div class="modal"><h3>Add Product</h3><div class="modal-sub">Add a new item to catalog</div>
     <div class="frow"><div class="fl" style="margin:0"><label>Name *</label><input class="fi" id="np-name" placeholder="Product name"></div><div class="fl" style="margin:0"><label>Barcode *</label><input class="fi" id="np-bar" placeholder="Barcode" style="font-family:'DM Mono',monospace"></div></div>
-    <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0"><label>Price (IQD) *</label><input class="fi" id="np-price" type="number" min="0" step="250" placeholder="e.g. 12500"></div><div class="fl" style="margin:0"><label>Category</label><select class="fi" id="np-cat"></select></div></div>
+    <div class="frow3" style="margin-top:10px"><div class="fl" style="margin:0"><label>Price (IQD) *</label><input class="fi" id="np-price" type="number" min="0" step="250" placeholder="e.g. 12500"></div><div class="fl" style="margin:0"><label>Category</label><select class="fi" id="np-cat"></select></div><div class="fl" style="margin:0"><label>Company</label><select class="fi" id="np-company"></select></div></div>
     <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0"><label>Stock Qty</label><input class="fi" id="np-stock" type="number" min="0" step="1" placeholder="20"></div><div class="fl" style="margin:0"><label>Alert When Below</label><input class="fi" id="np-threshold" type="number" min="0" step="1" placeholder="5"></div></div>
     <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0" id="np-cost-wrap"><label>Cost (IQD)</label><input class="fi" id="np-cost" type="number" min="0" step="250" placeholder="e.g. 8000"></div><div class="fl" style="margin:0"><label>Emoji</label><input class="fi" id="np-emoji" placeholder="🎨"></div></div>
     <div class="fl" style="margin-top:8px"><label>Image (optional)</label><label class="file-lbl" for="np-img">📎 Choose image</label><input type="file" id="np-img" accept="image/*" style="display:none" onchange="prevImg(this,'np-prev')"><div id="np-prev" style="margin-top:5px"></div></div>
@@ -783,7 +853,7 @@ tbody tr:hover{background:var(--sur2);}
 <div class="modal-bg" id="m-editprod">
   <div class="modal"><h3>Edit Product</h3><div class="modal-sub">Update product details</div>
     <div class="frow"><div class="fl" style="margin:0"><label>Name</label><input class="fi" id="ep-name"></div><div class="fl" style="margin:0"><label>Barcode</label><input class="fi" id="ep-bar" style="font-family:'DM Mono',monospace"></div></div>
-    <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0"><label>Price (IQD)</label><input class="fi" id="ep-price" type="number" min="0" step="250"></div><div class="fl" style="margin:0"><label>Category</label><select class="fi" id="ep-cat"></select></div></div>
+    <div class="frow3" style="margin-top:10px"><div class="fl" style="margin:0"><label>Price (IQD)</label><input class="fi" id="ep-price" type="number" min="0" step="250"></div><div class="fl" style="margin:0"><label>Category</label><select class="fi" id="ep-cat"></select></div><div class="fl" style="margin:0"><label>Company</label><select class="fi" id="ep-company"></select></div></div>
     <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0"><label>Stock Qty</label><input class="fi" id="ep-stock" type="number" min="0" step="1"></div><div class="fl" style="margin:0"><label>Alert When Below</label><input class="fi" id="ep-threshold" type="number" min="0" step="1"></div></div>
     <div class="frow" style="margin-top:10px"><div class="fl" style="margin:0" id="ep-cost-wrap"><label>Cost (IQD)</label><input class="fi" id="ep-cost" type="number" min="0" step="250"></div><div class="fl" style="margin:0"><label>Emoji</label><input class="fi" id="ep-emoji"></div></div>
     <input type="hidden" id="ep-id">
@@ -918,6 +988,34 @@ tbody tr:hover{background:var(--sur2);}
     <div class="modal-foot"><button class="btn-s" onclick="closeM('m-exh-items')">Done</button></div>
   </div>
 </div>
+<div class="modal-bg" id="m-bulk">
+  <div class="modal" style="max-width:420px">
+    <h3>✏️ Bulk Edit</h3>
+    <div class="modal-sub" id="bulk-sub">Change the selected products at once</div>
+    <div style="font-size:12px;color:var(--tx3);margin-bottom:10px">Tick a field to change it. Unticked fields stay as they are.</div>
+    <div class="fl"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="bulk-co-on" style="width:auto" onchange="document.getElementById('bulk-co').disabled=!this.checked"> Company</label><select class="fi" id="bulk-co" disabled></select></div>
+    <div class="fl"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="bulk-cat-on" style="width:auto" onchange="document.getElementById('bulk-cat').disabled=!this.checked"> Category</label><select class="fi" id="bulk-cat" disabled></select></div>
+    <div class="fl" id="bulk-cost-wrap"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="bulk-cost-on" style="width:auto" onchange="document.getElementById('bulk-cost').disabled=!this.checked"> Cost (IQD)</label><input class="fi" id="bulk-cost" type="number" min="0" step="250" placeholder="e.g. 8000" disabled></div>
+    <div class="modal-foot"><button class="btn-s" onclick="closeM('m-bulk')">Cancel</button><button class="btn-p" onclick="window.applyBulkEdit()">💾 Apply to selected</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="m-import">
+  <div class="modal" style="max-width:820px">
+    <h3>📥 Import Cost &amp; Company — Preview</h3>
+    <div class="modal-sub" id="imp-sub">Nothing is saved until you press Save</div>
+    <div id="imp-body" style="max-height:60vh;overflow:auto"></div>
+    <div class="modal-foot"><button class="btn-s" onclick="closeM('m-import')">Cancel</button><button class="btn-p" id="imp-save" onclick="window.saveCostImport()">💾 Save changes</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="m-company">
+  <div class="modal" style="max-width:360px">
+    <h3 id="co-title">Add Company</h3>
+    <div class="modal-sub">Companies you can link to products</div>
+    <div class="fl"><label>Name *</label><input class="fi" id="co-name" placeholder="e.g. Faber-Castell" onkeydown="if(event.key==='Enter')window.saveCompany()"></div>
+    <input type="hidden" id="co-id">
+    <div class="modal-foot"><button class="btn-s" onclick="closeM('m-company')">Cancel</button><button class="btn-p" onclick="window.saveCompany()">Save</button></div>
+  </div>
+</div>
 <div class="modal-bg" id="m-debt">
   <div class="modal" style="max-width:380px">
     <h3>📒 Debt — Pay Later</h3>
@@ -954,7 +1052,7 @@ import { getFirestore, collection, doc,
          getDocs, getDoc, addDoc, setDoc,
          updateDoc, deleteDoc, onSnapshot,
          query, orderBy, serverTimestamp, where, limit,
-         Timestamp, writeBatch, increment }      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+         Timestamp, writeBatch, increment, startAfter } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // ══════════════════════════════════════════
 // FIREBASE CONFIG
@@ -985,6 +1083,8 @@ const COL = {
   expenses:       () => collection(db, 'expenses'),
   logs:           () => collection(db, 'logs'),
   exhibitions:    () => collection(db, 'exhibitions'),
+  companies:      () => collection(db, 'companies'),
+  stockMoves:     () => collection(db, 'stock_moves'),
 };
 
 // ══════════════════════════════════════════
@@ -1013,7 +1113,7 @@ function writeLog(action, details={}) {
 // ══════════════════════════════════════════
 // LOCAL STATE (populated from Firestore)
 // ══════════════════════════════════════════
-let DB = { products:[], cats:[], sales:[], shifts:[], customers:[], users:[], paymentMethods:[], expenses:[], exhibitions:[] };
+let DB = { products:[], cats:[], sales:[], shifts:[], customers:[], users:[], paymentMethods:[], expenses:[], exhibitions:[], companies:[] };
 let ME = null;          // logged-in user profile (from Firestore users collection)
 let cart = [];
 let dType = 'pct', dVal = 0;
@@ -1024,6 +1124,9 @@ let unsubs = [];
 
 const getProd = id => DB.products.find(p => p.id === id);
 const getCat  = id => DB.cats.find(c => c.id === id);
+const getCompany  = id => id ? (DB.companies||[]).find(c => c.id === id) : null;
+const companyName = id => getCompany(id)?.name || 'No company';   // old products / deleted companies show as No company
+
 const getCust = id => DB.customers.find(c => c.id === id);
 // ── Roles ──
 // admin · subadmin · cashier · cashierplus (cashier + can add products, with a 30-second edit/delete window)
@@ -1107,7 +1210,7 @@ async function doLogout() {
   writeLog('logout');
   unsubs.forEach(u => u()); unsubs = [];
   cart = []; dVal = 0; selectedCustomer = null; activeShift = null; ME = null;
-  DB = { products:[], cats:[], sales:[], shifts:[], customers:[], users:[], paymentMethods:[], expenses:[], exhibitions:[] };
+  DB = { products:[], cats:[], sales:[], shifts:[], customers:[], users:[], paymentMethods:[], expenses:[], exhibitions:[], companies:[] };
   await signOut(auth);
   document.getElementById('login-pg').classList.remove('hidden');
   document.getElementById('app').classList.remove('on');
@@ -1169,6 +1272,8 @@ async function loadAllData() {
     getDocs(query(COL.expenses(), orderBy('date', 'desc'))),
   ]);
   DB.cats           = catsSnap.docs.map(d  => ({ id:d.id, ...d.data() }));
+  try { const coSnap = await getDocs(COL.companies()); DB.companies = coSnap.docs.map(d=>({ id:d.id, ...d.data() })).sort((a,b)=>(a.name||'').localeCompare(b.name||'')); }
+  catch(e) { DB.companies = []; console.warn('Companies:', e.message); }
   DB.products       = prodsSnap.docs.map(d => ({ id:d.id, ...d.data() }));
   DB.paymentMethods = pmSnap.docs.map(d => ({ id:d.id, ...d.data() })).sort((a,b)=>(a.order||99)-(b.order||99));
   DB.sales     = salesSnap.docs.map(d => ({
@@ -1200,6 +1305,7 @@ function setupRealtimeListeners() {
     renderGrid();
     if (document.getElementById('v-stock').classList.contains('active')) renderStock();
     if (document.getElementById('v-products').classList.contains('active')) renderProdTable();
+    if (document.getElementById('v-inventory').classList.contains('active')) renderInv();
     refreshExhViews();
   });
   // Sales — live updates for reports
@@ -1211,6 +1317,7 @@ function setupRealtimeListeners() {
     if (document.getElementById('v-reports').classList.contains('active')) renderReports();
     if (document.getElementById('v-shifts').classList.contains('active')) renderShifts();
     if (document.getElementById('v-mysales').classList.contains('active')) renderMySales();
+    if (document.getElementById('v-inventory').classList.contains('active')) renderInv();
     if (document.getElementById('v-exhibition').classList.contains('active')) renderExhibition();
   });
   unsubs.push(u1, u2);
@@ -1240,7 +1347,7 @@ function setupUI() {
   const addCustBtn = document.getElementById('btn-addcust');
   if (addCustBtn) addCustBtn.style.display = isCashierRole() ? 'none' : '';
   // Cashier Plus can only view and add products — no categories, export or bulk tools
-  ['btn-addcat','btn-export-products'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', isPlus()));
+  ['btn-addcat','btn-export-products','btn-import-costs'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', isPlus()));
   // Cost is private (profit info) — the cost box in the product forms is for admins and sub-admins only
   ['np-cost-wrap','ep-cost-wrap'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', !canSeeCost()));
   document.getElementById('top-name').textContent = ME.name;
@@ -1269,13 +1376,15 @@ function goView(name, btn) {
   if (name==='users')     renderUsers();
   if (name==='settings')  renderSettings();
   if (name==='logs')      window.loadLogs();
+  if (name==='inventory') window.openInventory();
 }
 
 // ══════════════════════════════════════════
 // ACTIVITY LOG VIEWER — admin only
 // ══════════════════════════════════════════
-const LOG_LIMIT = 1000;
-let LOGS = [];
+// Logs are fetched in pages of LOG_PAGE until every entry has been loaded (no overall cap)
+const LOG_PAGE = 1000;
+let LOGS = [], _logLoadId = 0;
 window.loadLogs = async function() {
   const wrap = document.getElementById('logs-wrap');
   const from = document.getElementById('log-from').value;
@@ -1285,9 +1394,18 @@ window.loadLogs = async function() {
   if (from) conds.push(where('ts', '>=', Timestamp.fromDate(new Date(from+'T00:00:00'))));
   if (to)   conds.push(where('ts', '<=', Timestamp.fromDate(new Date(to+'T23:59:59.999'))));
   wrap.innerHTML = '<div style="padding:28px;text-align:center;color:var(--tx3)">Loading logs...</div>';
+  const loadId = ++_logLoadId;   // a newer load (e.g. date changed) cancels this one
   try {
-    const snap = await getDocs(query(COL.logs(), ...conds, orderBy('ts','desc'), limit(LOG_LIMIT)));
-    LOGS = snap.docs.map(d => ({ id:d.id, ...d.data(), ts: d.data().ts ? tsToDate(d.data().ts).toISOString() : null }));
+    const all = []; let last = null;
+    while (true) {
+      const page = await getDocs(query(COL.logs(), ...conds, orderBy('ts','desc'), ...(last?[startAfter(last)]:[]), limit(LOG_PAGE)));
+      if (loadId !== _logLoadId) return;
+      page.docs.forEach(d => all.push({ id:d.id, ...d.data(), ts: d.data().ts ? tsToDate(d.data().ts).toISOString() : null }));
+      if (page.docs.length < LOG_PAGE) break;
+      last = page.docs[page.docs.length-1];
+      wrap.innerHTML = `<div style="padding:28px;text-align:center;color:var(--tx3)">Loading logs... ${all.length.toLocaleString()} so far</div>`;
+    }
+    LOGS = all;
     fillLogFilterOptions();
     renderLogs();
   } catch(e) {
@@ -1333,7 +1451,7 @@ function renderLogs() {
     (!act  || l.action===act) &&
     (!q || [l.action, l.user, l.role, JSON.stringify(l.details||{})].join(' ').toLowerCase().includes(q))
   );
-  const capped = LOGS.length>=LOG_LIMIT ? ` (showing the latest ${LOG_LIMIT} — use the date range to see older logs)` : '';
+  const capped = q||user||act ? ` (of ${LOGS.length.toLocaleString()} loaded)` : '';
   if (!list.length) { wrap.innerHTML = `<div style="padding:28px;text-align:center;color:var(--tx3)">No log entries found.${capped}</div>`; return; }
   wrap.innerHTML = `<div style="margin-bottom:10px;font-size:13px;color:var(--tx2)">${list.length} entr${list.length!==1?'ies':'y'}${capped}</div>
   <table>
@@ -1358,6 +1476,7 @@ window.clearLogFilters = function() {
 // SETTINGS — Payment Methods
 // ══════════════════════════════════════════
 function renderSettings() {
+  renderCompanies();
   const list  = document.getElementById('pm-list');
   const empty = document.getElementById('pm-empty');
   if (!list) return;
@@ -1739,17 +1858,19 @@ window.selectPayment = async function(pmId, pmName, pmIcon, debt) {
       shiftId:      activeShift?activeShift.id:null,
       customerId:   selectedCustomer?selectedCustomer.id:null,
       customerName: selectedCustomer?selectedCustomer.name:null,
-      items: cart.map(r=>{ const p=getProd(r.pid); const effectivePrice=r.gift?0:p.price; return{name:p.name,bar:p.bar,cat:p.cat||null,price:effectivePrice,cost:r.gift?0:p.cost,qty:r.qty,line:effectivePrice*r.qty,gift:r.gift||false}; }),
+      items: cart.map(r=>{ const p=getProd(r.pid); const effectivePrice=r.gift?0:p.price; return{name:p.name,bar:p.bar,cat:p.cat||null,company:p.company||null,listPrice:p.price||0,price:effectivePrice,cost:r.gift?0:p.cost,qty:r.qty,line:effectivePrice*r.qty,gift:r.gift||false}; }),
       subtotal:sub, discount:sub-total, total,
       note: (document.getElementById('sale-note')?.value||'').trim()||null,
       paymentMethod: pmName, paymentMethodId: pmId, paymentIcon: pmIcon,
       ...(debt ? { debt:true, debtName:debt.name, debtPhone:debt.phone, debtNote:debt.note||null, paid:false } : {}),
+      stockLogged: true,   // this sale's stock moves are written to stock_moves
     };
     const saleRef = await addDoc(COL.sales(), saleData);
     await Promise.all(cart.map(r => {
       const p = getProd(r.pid);
       if (p) return updateDoc(doc(db,'products',r.pid), { stock: Math.max(0, p.stock-r.qty) });
     }));
+    logMoves(cart.map(r=>{ const p=getProd(r.pid); return p ? mvRec(p, -r.qty, r.gift?'gift':'sale', (r.gift?'Gift':'Sale')+' #'+saleRef.id.slice(-6), { saleId:saleRef.id }) : null; }).filter(Boolean));
     if (activeShift) {
       activeShift.saleIds.push(saleRef.id);
       await updateDoc(doc(db,'shifts',activeShift.id), { saleIds: activeShift.saleIds });
@@ -1922,7 +2043,30 @@ function getFilteredSales() {
   if(src==='shop')     sales=sales.filter(s=>!s.exhibitionId);
   else if(src==='exh') sales=sales.filter(s=>s.exhibitionId);
   else if(src)         sales=sales.filter(s=>s.exhibitionId===src);
+  // Company filter: keep only that company's items; sale totals are scaled to that share (discount spread proportionally)
+  const co=document.getElementById('rep-company')?.value||'';
+  if(co){
+    const want=co==='none'?null:co;
+    sales=sales.map(s=>{
+      const items=s.items.filter(i=>(getCompany(itemCompanyId(i))?itemCompanyId(i):null)===want);
+      if(!items.length) return null;
+      if(items.length===s.items.length) return s;
+      const sub=items.reduce((a,i)=>a+(i.line||0),0), r=s.subtotal>0?s.total/s.subtotal:1;
+      return {...s,items,subtotal:sub,total:sub*r,discount:sub-sub*r,_partial:true};
+    }).filter(Boolean);
+  }
   return sales;
+}
+function itemCompanyId(i) {
+  if (i.company !== undefined) return i.company;        // saved on the sale (new sales)
+  const p = (i.bar && DB.products.find(x=>x.bar===i.bar)) || DB.products.find(x=>x.name===i.name);
+  return p ? (p.company||null) : null;                  // older sales: look up the product
+}
+function fillRepCompanyOptions() {
+  const sel=document.getElementById('rep-company'); if(!sel) return;
+  const cur=sel.value;
+  sel.innerHTML='<option value="">🏢 All companies</option><option value="none">No company</option>'+(DB.companies||[]).map(c=>`<option value="${c.id}">🏢 ${escapeHtml(c.name)}</option>`).join('');
+  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'';
 }
 function fillRepSourceOptions() {
   const sel=document.getElementById('rep-source'); if(!sel) return;
@@ -2102,6 +2246,7 @@ window.markAllSeparatePaid = async function() {
 };
 function renderReports() {
   fillRepSourceOptions();
+  fillRepCompanyOptions();
   // 📝 Mistake notes still waiting for the admin — shown whatever period is selected
   const openNotes = DB.sales.filter(s=>s.fixNote && !s.fixResolved).sort((a,b)=>new Date(b.date)-new Date(a.date));
   document.getElementById('rep-notes-section').innerHTML = !openNotes.length ? '' : `
@@ -2284,8 +2429,9 @@ window.exportExcel = function() {
   DB.shifts.forEach(sh=>{const shS=DB.sales.filter(s=>sh.saleIds.includes(s.id));const shr=shS.reduce((a,s)=>a+s.total,0);const shd=shS.reduce((a,s)=>a+s.discount,0);const ms=(sh.endTime?new Date(sh.endTime):new Date())-new Date(sh.startTime);const dur=Math.floor(ms/3600000)+'h '+Math.floor((ms%3600000)/60000)+'m';ws4r.push([sh.id.slice(-6),sh.cashier,fmtD(sh.startTime),fmtT(sh.startTime),sh.endTime?fmtT(sh.endTime):'Still Open',dur,Math.round(sh.openCash),sh.closeCash!=null?Math.round(sh.closeCash):'—',sh.closeCash!=null?Math.round(sh.closeCash-sh.openCash):'—',shS.length,Math.round(shr),Math.round(shd),sh.endTime?'Closed':'Active',[sh.notes,sh.closeNotes].filter(Boolean).join(' | ')]);});
   const ws4=XLSX.utils.aoa_to_sheet(ws4r);ws4['!cols']=[{wch:8},{wch:16},{wch:14},{wch:12},{wch:12},{wch:10},{wch:18},{wch:18},{wch:16},{wch:8},{wch:16},{wch:16},{wch:10},{wch:30}];XLSX.utils.book_append_sheet(wb,ws4,'⏱ Shifts');
   const srcSel=document.getElementById('rep-source');
-  const srcLbl=srcSel&&srcSel.value?'_'+srcSel.options[srcSel.selectedIndex].text.replace(/[^\w\u0600-\u06FF]+/g,'_').replace(/^_+|_+$/g,''):'';
-  const fn=`ARCH_POS_${pl.replace(/\s/g,'_')}${srcLbl}_${now.toISOString().slice(0,10)}.xlsx`;
+  const coSel=document.getElementById('rep-company');
+  const srcLbl=(srcSel&&srcSel.value?'_'+srcSel.options[srcSel.selectedIndex].text:'')+(coSel&&coSel.value?'_'+coSel.options[coSel.selectedIndex].text:'');
+  const fn=`ARCH_POS_${pl.replace(/\s/g,'_')}${srcLbl.replace(/[^\w\u0600-\u06FF]+/g,'_').replace(/_+$/g,'')}_${now.toISOString().slice(0,10)}.xlsx`;
   XLSX.writeFile(wb,fn);toast('✅ Exported: '+fn,'ok');
 };
 
@@ -2298,7 +2444,7 @@ function srchVal(id){return (document.getElementById(id)?.value||'').trim().toLo
 function prodMatches(p,q){
   if(!q) return true;
   const cat=getCat(p.cat);
-  return (p.name||'').toLowerCase().includes(q)||(p.bar||'').toLowerCase().includes(q)||(cat?cat.name.toLowerCase().includes(q):false);
+  return (p.name||'').toLowerCase().includes(q)||(p.bar||'').toLowerCase().includes(q)||(cat?cat.name.toLowerCase().includes(q):false)||(getCompany(p.company)?.name||'').toLowerCase().includes(q);
 }
 function renderCatsList() {
   document.getElementById('cats-list').innerHTML=
@@ -2321,6 +2467,7 @@ function _sortedProds(prods){
     if(_ptSort.col==='price'){return _ptSort.dir*((a.price||0)-(b.price||0));}
     if(_ptSort.col==='stock'){return _ptSort.dir*((a.stock||0)-(b.stock||0));}
     if(_ptSort.col==='cat'){av=(getCat(a.cat)?.name||'').toLowerCase();bv=(getCat(b.cat)?.name||'').toLowerCase();return _ptSort.dir*(av<bv?-1:av>bv?1:0);}
+    if(_ptSort.col==='company'){av=(getCompany(a.company)?.name||'\uffff').toLowerCase();bv=(getCompany(b.company)?.name||'\uffff').toLowerCase();return _ptSort.dir*(av<bv?-1:av>bv?1:0);}
     return 0;
   });
 }
@@ -2329,21 +2476,36 @@ function _thSort(col,label){const active=_ptSort.col===col;const arrow=active?(_
 function renderProdTable() {
   const wrap=document.getElementById('prod-tbl-wrap');
   const q=srchVal('mgmt-srch');
-  const raw=(mgmtCat?DB.products.filter(p=>p.cat===mgmtCat):DB.products).filter(p=>prodMatches(p,q));
+  const coSel=document.getElementById('mgmt-company'); const coF=coSel?.value||'';
+  if(coSel){coSel.innerHTML='<option value="">🏢 All companies</option><option value="none">No company</option>'+(DB.companies||[]).map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');coSel.value=[...coSel.options].some(o=>o.value===coF)?coF:'';}
+  const coVal=coSel?.value||'';
+  const qk=document.getElementById('mgmt-quick')?.value||'';
+  const noCost=p=>!(p.cost>0), noCo=p=>!getCompany(p.company);
+  const raw=(mgmtCat?DB.products.filter(p=>p.cat===mgmtCat):DB.products).filter(p=>prodMatches(p,q)).filter(p=>!coVal||(coVal==='none'?!getCompany(p.company):p.company===coVal))
+    .filter(p=>!qk||(qk==='nocost'?noCost(p):qk==='nocompany'?noCo(p):(noCost(p)||noCo(p))));
   const prods=_sortedProds(raw);
-  if(!prods.length){wrap.innerHTML=`<div style="padding:28px;text-align:center;color:var(--tx3)">${q?'No products match your search.':'No products here yet.'}</div>`;return;}
-  wrap.innerHTML=`<table>
-    <thead><tr><th></th>${_thSort('name','Name')}${_thSort('bar','Barcode')}${_thSort('price','Price')}${_thSort('stock','Stock')}${_thSort('cat','Category')}<th>Actions</th></tr></thead>
+  // Drop selections that no longer exist
+  [...PT_SEL].forEach(id=>{if(!getProd(id))PT_SEL.delete(id);});
+  const bulk=canBulkEdit();
+  const allSel=bulk&&prods.length&&prods.every(p=>PT_SEL.has(p.id));
+  const bar=bulk&&PT_SEL.size?`<div class="pt-bulkbar">☑ ${PT_SEL.size} selected
+      <button class="btn-p" style="padding:5px 12px;font-size:12px" onclick="window.openBulkEdit()">✏️ Bulk Edit</button>
+      <button class="btn-s" style="padding:5px 10px;font-size:12px" onclick="window.ptClearSel()">Clear selection</button></div>`:'';
+  if(!prods.length){wrap.innerHTML=bar+`<div style="padding:28px;text-align:center;color:var(--tx3)">${q||qk||coVal?'No products match your filters.':'No products here yet.'}</div>`;return;}
+  wrap.innerHTML=bar+`${qk?`<div style="font-size:12px;color:var(--tx2);margin-bottom:8px">⚡ ${prods.length} product${prods.length!==1?'s':''} ${qk==='nocost'?'missing a cost':qk==='nocompany'?'without a company':'missing a cost or company'}${bulk?' — select them and use Bulk Edit to fix':''}</div>`:''}<table>
+    <thead><tr>${bulk?`<th style="width:30px"><input type="checkbox" class="pt-chk" title="Select all shown" ${allSel?'checked':''} onchange="window.ptSelAll(this.checked)"></th>`:''}<th></th>${_thSort('name','Name')}${_thSort('bar','Barcode')}${_thSort('price','Price')}${_thSort('stock','Stock')}${_thSort('cat','Category')}${_thSort('company','Company')}<th>Actions</th></tr></thead>
     <tbody>${prods.map(p=>{
       const cat=getCat(p.cat);const imgH=p.img?`<img src="${p.img}" alt="">`:(p.emoji||'📦');
       const ss=stockStatus(p);const cls=ss==='out'?'stock-cell-out':ss==='warn'?'stock-cell-warn':'stock-cell-ok';
-      return `<tr>
+      return `<tr class="${PT_SEL.has(p.id)?'pt-sel':''}">
+        ${bulk?`<td><input type="checkbox" class="pt-chk" data-pid="${p.id}" ${PT_SEL.has(p.id)?'checked':''} onchange="window.ptSel('${p.id}',this.checked)"></td>`:''}
         <td><div class="td-img">${imgH}</div></td>
         <td style="font-weight:600">${p.name}</td>
         <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--tx3)">${p.bar}</td>
         <td style="font-weight:700;color:var(--gr);font-family:'DM Mono',monospace">${fmt(p.price)}</td>
         <td class="${cls}">${p.stock??0} <small style="font-weight:400;color:var(--tx3)">(alert@${p.threshold??0})</small>${exhAt(p.id)?` <span class="exh-pill">+${exhAt(p.id)} at exhibition</span>`:''}</td>
         <td><span class="cat-tag">${cat?cat.name:'—'}</span></td>
+        <td>${getCompany(p.company)?`<span class="cat-tag">${escapeHtml(getCompany(p.company).name)}</span>`:'<span style="color:var(--tx3);font-size:12px">No company</span>'}</td>
         <td><div class="td-acts">
           <button class="btn-s" style="padding:4px 8px;font-size:11px" onclick="openLabels('${p.id}')">🏷️</button>
           ${canModifyProd(p)?`
@@ -2355,8 +2517,162 @@ function renderProdTable() {
       </tr>`;
     }).join('')}</tbody></table>`;
 }
+// ── Multi-select + Bulk Edit (admin / sub-admin) ──
+const PT_SEL = new Set();
+const canBulkEdit = () => !!(ME && (ME.role==='admin' || ME.role==='subadmin'));
+window.ptSel = function(id, on) { on ? PT_SEL.add(id) : PT_SEL.delete(id); renderProdTable(); };
+window.ptSelAll = function(on) {
+  document.querySelectorAll('#prod-tbl-wrap .pt-chk[data-pid]').forEach(c => on ? PT_SEL.add(c.dataset.pid) : PT_SEL.delete(c.dataset.pid));
+  renderProdTable();
+};
+window.ptClearSel = function() { PT_SEL.clear(); renderProdTable(); };
+window.openBulkEdit = function() {
+  if (!PT_SEL.size) { toast('Select products first','err'); return; }
+  document.getElementById('bulk-sub').textContent = `Change ${PT_SEL.size} selected product${PT_SEL.size!==1?'s':''} at once`;
+  fillCompanySel('bulk-co', null); fillCatSel('bulk-cat', null);
+  ['bulk-co','bulk-cat','bulk-cost'].forEach(id => { document.getElementById(id).disabled = true; });
+  ['bulk-co-on','bulk-cat-on','bulk-cost-on'].forEach(id => { document.getElementById(id).checked = false; });
+  document.getElementById('bulk-cost').value = '';
+  document.getElementById('bulk-cost-wrap').classList.toggle('hidden', !canSeeCost());
+  openM('m-bulk');
+};
+window.applyBulkEdit = guard(async function() {
+  const upd = {};
+  if (document.getElementById('bulk-co-on').checked)  upd.company = document.getElementById('bulk-co').value || null;
+  if (document.getElementById('bulk-cat-on').checked) upd.cat     = document.getElementById('bulk-cat').value || null;
+  if (canSeeCost() && document.getElementById('bulk-cost-on').checked) {
+    const v = document.getElementById('bulk-cost').value;
+    if (v==='' || isNaN(+v) || +v<0) { toast('Enter a valid cost','err'); return; }
+    upd.cost = +v;
+  }
+  if (!Object.keys(upd).length) { toast('Tick at least one field to change','err'); return; }
+  const ids = [...PT_SEL].filter(id => getProd(id));
+  if (!confirm(`Apply to ${ids.length} product${ids.length!==1?'s':''}?`)) return;
+  showLoading('Updating '+ids.length+' products...');
+  try {
+    for (let i=0; i<ids.length; i+=400) {
+      const b = writeBatch(db);
+      ids.slice(i,i+400).forEach(id => b.update(doc(db,'products',id), upd));
+      await b.commit();
+    }
+    ids.forEach(id => Object.assign(getProd(id), upd));
+    writeLog('products_bulk_updated', { count:ids.length, ...('company' in upd?{company:companyName(upd.company)}:{}), ...('cat' in upd?{category:getCat(upd.cat)?.name||'No category'}:{}), ...('cost' in upd?{cost:upd.cost}:{}) });
+    closeM('m-bulk'); PT_SEL.clear(); renderMgmt(); renderGrid(); renderChips();
+    toast(`✅ ${ids.length} product${ids.length!==1?'s':''} updated`,'ok');
+  } catch(e) { toast('Error: '+e.message,'err'); }
+  hideLoading();
+});
+
+// ── Excel import: Barcode + Cost + Company (preview before saving) ──
+let IMP = null;
+window.openCostImport = function() { const f=document.getElementById('imp-file'); f.value=''; f.click(); };
+window.readCostImport = function(input) {
+  const file = input.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type:'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, raw:true, defval:'' });
+      buildCostImport(rows, file.name);
+    } catch(err) { toast('Could not read the file: '+err.message,'err'); }
+  };
+  r.readAsArrayBuffer(file);
+};
+function buildCostImport(rows, fileName) {
+  const norm = v => String(v??'').trim().toLowerCase().replace(/[\s_\-\.]+/g,'');
+  // Find the header row (first row that has a barcode column)
+  let hi = -1, cB=-1, cC=-1, cCo=-1;
+  for (let i=0; i<Math.min(rows.length,15) && hi<0; i++) {
+    const h = rows[i].map(norm);
+    const find = names => h.findIndex(x => names.includes(x));
+    cB = find(['barcode','bar','code','sku','باركود','الباركود','الرمز']);
+    if (cB>=0) { hi=i; cC=find(['cost','unitcost','costiqd','الكلفة','كلفة','التكلفة','سعرالشراء']); cCo=find(['company','supplier','brand','الشركة','شركة','المورد']); }
+  }
+  if (hi<0) { toast('No "Barcode" column found in the first rows of the sheet','err'); return; }
+  if (cC<0 && cCo<0) { toast('The sheet needs a "Cost" and/or "Company" column','err'); return; }
+  const byBar = {}; DB.products.forEach(p => { if (p.bar) { byBar[String(p.bar).trim()] = p; byBar['~'+String(p.bar).trim().replace(/^0+/,'')] = byBar['~'+String(p.bar).trim().replace(/^0+/,'')] || p; } });
+  const coByName = {}; (DB.companies||[]).forEach(c => coByName[(c.name||'').trim().toLowerCase()] = c);
+  const changes = new Map(), unmatched = [], newCos = new Map(), badCost = [];
+  let dupes = 0, blank = 0;
+  rows.slice(hi+1).forEach((row, k) => {
+    let bar = row[cB]; if (bar===''||bar==null) { blank++; return; }
+    bar = typeof bar==='number' ? String(Math.round(bar)) : String(bar).trim();
+    const p = byBar[bar] || byBar['~'+bar.replace(/^0+/,'')];
+    if (!p) { unmatched.push(bar); return; }
+    const ch = { p, cost:undefined, company:undefined, coName:'' };
+    if (cC>=0 && canSeeCost()) {
+      const raw = row[cC];
+      if (raw!=='' && raw!=null) {
+        const v = typeof raw==='number' ? raw : parseFloat(String(raw).replace(/[,\s]|iqd/gi,''));
+        if (isNaN(v) || v<0) badCost.push(bar+' ("'+raw+'")'); else ch.cost = v;
+      }
+    }
+    if (cCo>=0) {
+      const name = String(row[cCo]??'').trim();
+      if (name) {
+        const c = coByName[name.toLowerCase()];
+        if (c) ch.company = c.id; else { ch.company = 'new:'+name.toLowerCase(); newCos.set(name.toLowerCase(), name); }
+        ch.coName = c ? c.name : name;
+      }
+    }
+    if (changes.has(p.id)) dupes++;
+    changes.set(p.id, ch);
+  });
+  const list = [...changes.values()].map(c => ({ ...c,
+    costChg: c.cost!==undefined && c.cost!==(c.p.cost||0),
+    coChg: c.company!==undefined && c.company!==(getCompany(c.p.company)?c.p.company:null) })).filter(c => c.costChg || c.coChg);
+  const same = changes.size - list.length;
+  IMP = { list, newCos };
+  const showCost = cC>=0 && canSeeCost();
+  document.getElementById('imp-sub').textContent = `${fileName} · ${changes.size} matched product${changes.size!==1?'s':''} · ${list.length} will change · nothing is saved until you press Save`;
+  document.getElementById('imp-save').disabled = !list.length;
+  document.getElementById('imp-body').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card"><div class="slbl">Will change</div><div class="sval" style="color:var(--gr)">${list.length}</div></div>
+      <div class="stat-card"><div class="slbl">Already the same</div><div class="sval">${same}</div></div>
+      <div class="stat-card"><div class="slbl">Not matched</div><div class="sval" style="color:${unmatched.length?'var(--re)':'var(--tx)'}">${unmatched.length}</div></div>
+      ${newCos.size?`<div class="stat-card"><div class="slbl">New companies</div><div class="sval" style="color:var(--amber)">${newCos.size}</div></div>`:''}
+    </div>
+    ${newCos.size?`<div style="font-size:12px;margin-bottom:10px;padding:8px 10px;background:var(--amber-l);border-radius:var(--rs)">🏢 These companies don't exist yet and will be <b>created</b>: ${[...newCos.values()].map(escapeHtml).join(', ')}</div>`:''}
+    ${cC>=0&&!canSeeCost()?'<div style="font-size:12px;margin-bottom:10px;color:var(--tx3)">The Cost column is ignored — only admins and sub-admins can set costs.</div>':''}
+    ${badCost.length?`<div style="font-size:12px;margin-bottom:10px;color:var(--re)">⚠ Invalid cost skipped for: ${badCost.map(escapeHtml).join(', ')}</div>`:''}
+    ${dupes?`<div style="font-size:12px;margin-bottom:10px;color:var(--tx3)">${dupes} barcode(s) appear more than once — the last row was used.</div>`:''}
+    ${list.length?`<div class="rep-tbl"><table><thead><tr><th>Product</th><th>Barcode</th>${showCost?'<th>Cost now</th><th>New cost</th>':''}${cCo>=0?'<th>Company now</th><th>New company</th>':''}</tr></thead><tbody>
+      ${list.map(c=>`<tr><td style="font-weight:600">${escapeHtml(c.p.name)}</td><td style="font-family:'DM Mono',monospace;font-size:11px">${escapeHtml(c.p.bar)}</td>
+        ${showCost?`<td style="font-family:'DM Mono',monospace">${fmt(c.p.cost||0)}</td><td class="${c.costChg?'imp-chg':''}" style="font-family:'DM Mono',monospace">${c.cost!==undefined?fmt(c.cost):'—'}</td>`:''}
+        ${cCo>=0?`<td>${escapeHtml(companyName(c.p.company))}</td><td class="${c.coChg?'imp-chg':''}">${c.company!==undefined?escapeHtml(c.coName)+(String(c.company).startsWith('new:')?' <small>(new)</small>':''):'—'}</td>`:''}</tr>`).join('')}
+    </tbody></table></div>`:'<div style="padding:18px;text-align:center;color:var(--tx3)">Nothing to change — every matched product already has these values.</div>'}
+    ${unmatched.length?`<div style="margin-top:14px"><div style="font-size:11px;font-weight:700;color:var(--re);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">❌ Barcodes not found (${unmatched.length})</div><div style="font-family:'DM Mono',monospace;font-size:12px;line-height:1.8;background:var(--re-l);padding:8px 10px;border-radius:var(--rs);word-break:break-all">${unmatched.map(escapeHtml).join(' · ')}</div></div>`:''}`;
+  openM('m-import');
+}
+window.saveCostImport = guard(async function() {
+  if (!IMP || !IMP.list.length) return;
+  showLoading('Saving import...');
+  try {
+    // Create any new companies first
+    const created = {};
+    for (const [key, name] of IMP.newCos) {
+      const ref = await addDoc(COL.companies(), { name, createdAt: serverTimestamp() });
+      DB.companies.push({ id:ref.id, name }); created['new:'+key] = ref.id;
+    }
+    DB.companies.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    const ups = IMP.list.map(c => { const u = {}; if (c.costChg) u.cost = c.cost; if (c.coChg) u.company = created[c.company] || c.company; return { p:c.p, u }; });
+    for (let i=0; i<ups.length; i+=400) {
+      const b = writeBatch(db);
+      ups.slice(i,i+400).forEach(({p,u}) => b.update(doc(db,'products',p.id), u));
+      await b.commit();
+    }
+    ups.forEach(({p,u}) => Object.assign(p, u));
+    writeLog('products_imported_cost_company', { updated:ups.length, newCompanies:IMP.newCos.size });
+    closeM('m-import'); IMP = null; renderMgmt(); renderCompanies();
+    toast(`✅ ${ups.length} product${ups.length!==1?'s':''} updated`,'ok');
+  } catch(e) { toast('Error: '+e.message,'err'); }
+  hideLoading();
+});
+
+function fillCompanySel(sid,sv){const el=document.getElementById(sid);if(!el)return;el.innerHTML='<option value="">— No company —</option>'+(DB.companies||[]).map(c=>`<option value="${c.id}" ${c.id===sv?'selected':''}>${escapeHtml(c.name)}</option>`).join('');}
 function fillCatSel(sid,sv){document.getElementById(sid).innerHTML='<option value="">— No category —</option>'+DB.cats.map(c=>`<option value="${c.id}" ${c.id===sv?'selected':''}>${c.name}</option>`).join('');}
-window.openAddProd=function(){fillCatSel('np-cat',null);openM('m-addprod');};
+window.openAddProd=function(){fillCatSel('np-cat',null);fillCompanySel('np-company',null);openM('m-addprod');};
 window.prevImg=function(input,pid){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{const d=document.getElementById(pid);d.innerHTML=`<img src="${e.target.result}" style="width:48px;height:48px;object-fit:cover;border-radius:7px">`;d.dataset.src=e.target.result;};r.readAsDataURL(f);};
 
 // ── DUPLICATE PREVENTION ──
@@ -2401,6 +2717,7 @@ window.addProd=async function(){
   const bar=document.getElementById('np-bar').value.trim();
   const price=parseFloat(document.getElementById('np-price').value)||0;
   const cat=document.getElementById('np-cat').value||null;
+  const company=document.getElementById('np-company').value||null;
   const emoji=document.getElementById('np-emoji').value.trim();
   const img=document.getElementById('np-prev').dataset.src||null;
   const stock=parseInt(document.getElementById('np-stock').value)||0;
@@ -2410,7 +2727,7 @@ window.addProd=async function(){
   if(DB.products.find(p=>p.bar===bar)){toast('Barcode already exists','err');return;}
   showLoading('Saving...');
   const meta={createdBy:ME.name,createdById:ME.id,createdAtMs:Date.now()};
-  try{const ref=await addDoc(COL.products(),{name,bar,price,cost,cat,emoji,img,stock,threshold,...meta});if(!getProd(ref.id))DB.products.push({id:ref.id,name,bar,price,cost,cat,emoji,img,stock,threshold,...meta});['np-name','np-bar','np-price','np-cost','np-emoji','np-stock','np-threshold'].forEach(id=>document.getElementById(id).value='');const prev=document.getElementById('np-prev');prev.innerHTML='';delete prev.dataset.src;closeM('m-addprod');renderMgmt();renderGrid();renderChips();writeLog('product_added',{id:ref.id,name,price,stock});if(isPlus())showPlusCountdown(ref.id,name);else toast('Product added','ok');}
+  try{const ref=await addDoc(COL.products(),{name,bar,price,cost,cat,company,emoji,img,stock,threshold,...meta});if(!getProd(ref.id))DB.products.push({id:ref.id,name,bar,price,cost,cat,company,emoji,img,stock,threshold,...meta});['np-name','np-bar','np-price','np-cost','np-emoji','np-stock','np-threshold'].forEach(id=>document.getElementById(id).value='');const prev=document.getElementById('np-prev');prev.innerHTML='';delete prev.dataset.src;closeM('m-addprod');renderMgmt();renderGrid();renderChips();writeLog('product_added',{id:ref.id,name,price,stock});if(stock>0)logMoves([mvRec({id:ref.id,name,bar,cat,company,cost,price},stock,'initial','Opening stock (new product)')]);if(isPlus())showPlusCountdown(ref.id,name);else toast('Product added','ok');}
   catch(e){toast('Error: '+e.message,'err');}hideLoading();
 };
 // ── Product & Category Excel Export ──
@@ -2431,13 +2748,13 @@ window.exportProducts = function() {
   XLSX.utils.book_append_sheet(wb, ws1, '📁 Categories');
 
   // Sheet 2: All Products
-  const prodRows = [['Name','Barcode','Category','Price (IQD)','Cost (IQD)','Margin %','Stock','Alert Threshold','Status','Emoji']];
+  const prodRows = [['Name','Barcode','Category','Company','Price (IQD)','Cost (IQD)','Margin %','Stock','Alert Threshold','Status','Emoji']];
   DB.products.forEach(p => {
     const cat = getCat(p.cat);
     const margin = p.price > 0 && p.cost > 0 ? +((p.price - p.cost) / p.price * 100).toFixed(1) : 0;
     const ss = stockStatus(p);
     prodRows.push([
-      p.name, p.bar, cat ? cat.name : 'Uncategorized',
+      p.name, p.bar, cat ? cat.name : 'Uncategorized', companyName(p.company),
       Math.round(p.price), Math.round(p.cost || 0), margin,
       p.stock ?? 0, p.threshold ?? 0,
       ss === 'out' ? 'OUT OF STOCK' : ss === 'warn' ? 'LOW STOCK' : 'OK',
@@ -2445,7 +2762,7 @@ window.exportProducts = function() {
     ]);
   });
   const ws2 = XLSX.utils.aoa_to_sheet(prodRows);
-  ws2['!cols'] = [{wch:30},{wch:16},{wch:20},{wch:14},{wch:14},{wch:10},{wch:8},{wch:14},{wch:14},{wch:8}];
+  ws2['!cols'] = [{wch:30},{wch:16},{wch:20},{wch:20},{wch:14},{wch:14},{wch:10},{wch:8},{wch:14},{wch:14},{wch:8}];
   XLSX.utils.book_append_sheet(wb, ws2, '📦 All Products');
 
   // Sheet 3: Stock Alerts
@@ -2498,15 +2815,15 @@ window.openEditProd=function(id){
   document.getElementById('ep-price').value=p.price;document.getElementById('ep-emoji').value=p.emoji||'';
   document.getElementById('ep-stock').value=p.stock??0;document.getElementById('ep-threshold').value=p.threshold??0;
   document.getElementById('ep-cost').value=Math.round(p.cost||0);
-  document.getElementById('ep-id').value=id;fillCatSel('ep-cat',p.cat);openM('m-editprod');
+  document.getElementById('ep-id').value=id;fillCatSel('ep-cat',p.cat);fillCompanySel('ep-company',getCompany(p.company)?p.company:null);openM('m-editprod');
 };
 window.saveProd=async function(){
   const id=document.getElementById('ep-id').value;const p=getProd(id);if(!p)return;
   if(!canModifyProd(p)){closeM('m-editprod');toast(PLUS_LOCK_MSG,'err');return;}
-  const updates={name:document.getElementById('ep-name').value.trim()||p.name,bar:document.getElementById('ep-bar').value.trim()||p.bar,price:parseFloat(document.getElementById('ep-price').value)||p.price,cat:document.getElementById('ep-cat').value||null,emoji:document.getElementById('ep-emoji').value.trim(),stock:parseInt(document.getElementById('ep-stock').value)||0,threshold:parseInt(document.getElementById('ep-threshold').value)||0};
+  const updates={name:document.getElementById('ep-name').value.trim()||p.name,bar:document.getElementById('ep-bar').value.trim()||p.bar,price:parseFloat(document.getElementById('ep-price').value)||p.price,cat:document.getElementById('ep-cat').value||null,company:document.getElementById('ep-company').value||null,emoji:document.getElementById('ep-emoji').value.trim(),stock:parseInt(document.getElementById('ep-stock').value)||0,threshold:parseInt(document.getElementById('ep-threshold').value)||0};
   if(canSeeCost()) updates.cost=Math.max(0,parseFloat(document.getElementById('ep-cost').value)||0);
   showLoading('Saving...');
-  try{await updateDoc(doc(db,'products',id),updates);Object.assign(p,updates);closeM('m-editprod');renderMgmt();renderGrid();writeLog('product_updated',{id,updates});toast('Product updated','ok');}
+  try{const _old=p.stock||0;await updateDoc(doc(db,'products',id),updates);Object.assign(p,updates);if(updates.stock!==_old)logMoves([mvRec(p,updates.stock-_old,'manual','Stock changed in Edit Product')]);closeM('m-editprod');renderMgmt();renderGrid();writeLog('product_updated',{id,updates});toast('Product updated','ok');}
   catch(e){toast('Error: '+e.message,'err');}hideLoading();
 };
 window.deleteProd=async function(id){
@@ -2781,12 +3098,12 @@ function alertRow(p,color){
 window.adjStock=async function(pid,delta){
   const p=getProd(pid);if(!p)return;
   const newStock=Math.max(0,(p.stock||0)+delta);
-  try{await updateDoc(doc(db,'products',pid),{stock:newStock});p.stock=newStock;renderStock();renderGrid();}
+  try{const _old=p.stock||0;await updateDoc(doc(db,'products',pid),{stock:newStock});p.stock=newStock;if(newStock!==_old)logMoves([mvRec(p,newStock-_old,'manual','Manual stock adjustment')]);renderStock();renderGrid();}
   catch(e){toast('Error: '+e.message,'err');}
 };
 window.setStock=async function(pid){
   const p=getProd(pid);const val=parseInt(document.getElementById('sadj-'+pid)?.value)||0;if(!p)return;
-  try{const _oldStock=p.stock;await updateDoc(doc(db,'products',pid),{stock:Math.max(0,val)});p.stock=Math.max(0,val);renderStock();renderGrid();writeLog('stock_updated',{productId:pid,name:p.name,from:_oldStock,to:p.stock});toast('Stock updated','ok');}
+  try{const _oldStock=p.stock;await updateDoc(doc(db,'products',pid),{stock:Math.max(0,val)});p.stock=Math.max(0,val);if(p.stock!==(_oldStock||0))logMoves([mvRec(p,p.stock-(_oldStock||0),'manual','Stock set manually')]);renderStock();renderGrid();writeLog('stock_updated',{productId:pid,name:p.name,from:_oldStock,to:p.stock});toast('Stock updated','ok');}
   catch(e){toast('Error: '+e.message,'err');}
 };
 
@@ -3216,11 +3533,12 @@ window.exhSelectPayment = guard(async function(pmId) {
       shiftId:      null,  // exhibition cash is not part of the shop's shift drawer
       customerId:   null,
       customerName: null,
-      items: exhCart.map(r=>{ const p=getProd(r.pid); const effectivePrice=r.gift?0:p.price; return{name:p.name,bar:p.bar,cat:p.cat||null,price:effectivePrice,cost:r.gift?0:p.cost,qty:r.qty,line:effectivePrice*r.qty,gift:r.gift||false}; }),
+      items: exhCart.map(r=>{ const p=getProd(r.pid); const effectivePrice=r.gift?0:p.price; return{name:p.name,bar:p.bar,cat:p.cat||null,company:p.company||null,listPrice:p.price||0,price:effectivePrice,cost:r.gift?0:p.cost,qty:r.qty,line:effectivePrice*r.qty,gift:r.gift||false}; }),
       subtotal:sub, discount:sub-total, total,
       note: (document.getElementById('exh-sale-note').value||'').trim()||null,
       paymentMethod: pm.name||null, paymentMethodId: pmId, paymentIcon: pm.icon||'💳',
       exhibitionId: exh.id, exhibitionName: exh.name,
+      stockLogged: true,
     };
     // Sale + exhibition stock deduction in one atomic write
     const saleRef = doc(COL.sales());
@@ -3229,6 +3547,7 @@ window.exhSelectPayment = guard(async function(pmId) {
     const upd = {}; exhCart.forEach(r => { upd['items.'+r.pid] = increment(-r.qty); });
     b.update(doc(db,'exhibitions',exh.id), upd);
     await b.commit();
+    logMoves(exhCart.map(r=>{ const p=getProd(r.pid); return p ? mvRec(p, -r.qty, r.gift?'gift':'sale', (r.gift?'Gift':'Sale')+' #'+saleRef.id.slice(-6)+' · '+exh.name, { saleId:saleRef.id, location:'exhibition', exhibitionId:exh.id }) : null; }).filter(Boolean));
     const sale = { id:saleRef.id, ...saleData, date: new Date().toISOString() };
     writeLog('exhibition_sale_created', { saleId:saleRef.id, exhibition:exh.name, total, paymentMethod:pm.name, items:saleData.items.length });
     window.exhClearCart();
@@ -3286,6 +3605,7 @@ window.exhMove = guard(async function(pid, dir) {
     b.update(doc(db,'products',pid), { stock: increment(-dir*n) });
     b.update(doc(db,'exhibitions',exh.id), { ['items.'+pid]: increment(dir*n), [(dir>0?'sent.':'returned.')+pid]: increment(n) });
     await b.commit();
+    logMoves([mvRec(p, -dir*n, dir>0?'exhibition_out':'exhibition_in', (dir>0?'Sent to exhibition: ':'Returned from exhibition: ')+exh.name, { exhibitionId:exh.id })]);
     const el = document.getElementById('exhmv-'+pid); if (el) el.value = '';
     writeLog(dir>0?'exhibition_stock_sent':'exhibition_stock_returned', { exhibition:exh.name, product:p.name, qty:n });
     toast(dir>0?`🎪 ${n} × ${p.name} sent to the exhibition`:`↩ ${n} × ${p.name} returned to the shop`, 'ok');
@@ -3322,7 +3642,9 @@ window.exhClose = guard(async function() {
       upd['items.'+p.id] = 0; upd['returned.'+p.id] = increment(q);
     });
     b.update(doc(db,'exhibitions',exh.id), upd);
+    const _ret = left.map(p => mvRec(p, exhQty(exh,p.id), 'exhibition_in', 'Exhibition closed: '+exh.name, { exhibitionId:exh.id }));
     await b.commit();
+    logMoves(_ret);
     exhCart = [];
     writeLog('exhibition_closed', { name:exh.name, returnedItems:n });
     toast(`Exhibition closed${n?' — '+n+' item(s) back in the shop':''}`,'ok');
@@ -3400,6 +3722,472 @@ window.exportExhibition = function(id) {
 };
 window.renderExhGrid    = renderExhGrid;
 window.renderExhibition = renderExhibition;
+
+// ══════════════════════════════════════════
+// COMPANIES — Settings → 🏢 Companies (Firestore: companies)
+// ══════════════════════════════════════════
+function renderCompanies() {
+  const wrap = document.getElementById('co-list'); if (!wrap) return;
+  const list = DB.companies||[];
+  if (!list.length) { wrap.innerHTML = '<div style="padding:18px 14px;font-size:13px;color:var(--tx3)">No companies yet. Click + Add to create one.</div>'; return; }
+  wrap.innerHTML = list.map(c => {
+    const n = DB.products.filter(p=>p.company===c.id).length;
+    return `<div class="cost-row" style="justify-content:space-between">
+      <div style="flex:1;min-width:140px"><div style="font-size:14px;font-weight:600">🏢 ${escapeHtml(c.name)}</div><div style="font-size:11px;color:var(--tx3)">${n} product${n!==1?'s':''}</div></div>
+      <button class="btn-s" style="padding:5px 10px;font-size:12px" onclick="window.openCompanyForm('${c.id}')">✏️ Rename</button>
+      <button class="btn-d" onclick="window.deleteCompany('${c.id}')">Delete</button>
+    </div>`;
+  }).join('');
+}
+window.openCompanyForm = function(id) {
+  const c = id ? getCompany(id) : null;
+  document.getElementById('co-title').textContent = c ? 'Rename Company' : 'Add Company';
+  document.getElementById('co-name').value = c ? c.name : '';
+  document.getElementById('co-id').value = c ? c.id : '';
+  openM('m-company');
+  setTimeout(()=>document.getElementById('co-name').focus(), 50);
+};
+window.saveCompany = guard(async function() {
+  const id = document.getElementById('co-id').value;
+  const name = document.getElementById('co-name').value.trim();
+  if (!name) { toast('Enter the company name','err'); return; }
+  if ((DB.companies||[]).some(c => c.id!==id && (c.name||'').toLowerCase()===name.toLowerCase())) { toast('A company with this name already exists','err'); return; }
+  showLoading('Saving...');
+  try {
+    if (id) {
+      await updateDoc(doc(db,'companies',id), { name });
+      const c = getCompany(id); if (c) c.name = name;
+      writeLog('company_renamed', { id, name });
+      toast('Company renamed','ok');
+    } else {
+      const ref = await addDoc(COL.companies(), { name, createdAt: serverTimestamp() });
+      DB.companies.push({ id:ref.id, name });
+      writeLog('company_added', { id:ref.id, name });
+      toast('Company added: '+name,'ok');
+    }
+    DB.companies.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    closeM('m-company'); renderCompanies();
+    if (document.getElementById('v-products').classList.contains('active')) renderProdTable();
+  } catch(e) { toast('Error: '+e.message,'err'); }
+  hideLoading();
+});
+window.deleteCompany = async function(id) {
+  const c = getCompany(id); if (!c) return;
+  const n = DB.products.filter(p=>p.company===id).length;
+  if (!confirm(`Delete company "${c.name}"?${n?`\n\n${n} product(s) will show as "No company".`:''}`)) return;
+  showLoading('Deleting...');
+  try {
+    await deleteDoc(doc(db,'companies',id));
+    DB.companies = DB.companies.filter(x=>x.id!==id);
+    writeLog('company_deleted', { id, name:c.name, products:n });
+    renderCompanies(); toast('Company deleted','err');
+  } catch(e) { toast('Error: '+e.message,'err'); }
+  hideLoading();
+};
+window.renderCompanies = renderCompanies;
+
+// ══════════════════════════════════════════
+// STOCK MOVES — every stock change from now on is written to Firestore "stock_moves"
+// qty is signed: + = into stock, − = out of stock. location: 'shop' (product.stock) or 'exhibition'.
+// Old sales (before logging started) are rebuilt from the sales data in Moves History.
+// ══════════════════════════════════════════
+let INV_MOVES = [], INV_MOVES_LOADED = false, INV_MOVES_LOADING = false;
+function mvRec(p, qty, type, reason, extra={}) {
+  return { productId:p.id, productName:p.name||'', bar:p.bar||'', cat:p.cat||null, company:p.company||null,
+           qty, type, reason, unitCost:p.cost||0, unitPrice:p.price||0, location:'shop', ...extra };
+}
+function logMoves(list) {
+  if (!ME || !list || !list.length) return;
+  const base = { user:ME.name, userId:ME.id };
+  for (let i=0; i<list.length; i+=400) {
+    const b = writeBatch(db);
+    list.slice(i,i+400).forEach(m => b.set(doc(COL.stockMoves()), { ...m, ...base, ts:serverTimestamp() }));
+    b.commit().catch(e => console.warn('stock_moves:', e.message));
+  }
+  if (INV_MOVES_LOADED) {
+    const now = new Date().toISOString();
+    list.forEach(m => INV_MOVES.unshift({ id:'local-'+Math.random().toString(36).slice(2), ...m, ...base, ts:now }));
+  }
+}
+async function loadInvMoves() {
+  if (INV_MOVES_LOADING) return;
+  INV_MOVES_LOADING = true;
+  try {
+    const all = []; let last = null;
+    while (true) {
+      const page = await getDocs(query(COL.stockMoves(), orderBy('ts','desc'), ...(last?[startAfter(last)]:[]), limit(1000)));
+      page.docs.forEach(d => { const x=d.data(); all.push({ id:d.id, ...x, ts: x.ts ? tsToDate(x.ts).toISOString() : new Date().toISOString() }); });
+      if (page.docs.length < 1000) break;
+      last = page.docs[page.docs.length-1];
+    }
+    INV_MOVES = all; INV_MOVES_LOADED = true;
+  } catch(e) { console.warn('Load stock_moves:', e.message); toast('Could not load stock moves: '+e.message,'err'); }
+  INV_MOVES_LOADING = false;
+}
+const MOVE_TYPES = { sale:'Sale', gift:'Gift', manual:'Manual edit', sale_edit:'Sale edit', sale_delete:'Sale deleted', initial:'Opening stock', exhibition_out:'To exhibition', exhibition_in:'From exhibition' };
+// All moves: logged ones + old sales rebuilt from sales data
+function invAllMoves() {
+  const saleById = {}; DB.sales.forEach(s => saleById[s.id]=s);
+  const prodByBar = {}; DB.products.forEach(p => { if (p.bar) prodByBar[p.bar]=p; });
+  const out = [];
+  INV_MOVES.forEach(m => {
+    // Edits of old (not logged) sales are already reflected in the rebuilt sale lines
+    if (m.type==='sale_edit' && m.saleId && saleById[m.saleId] && !saleById[m.saleId].stockLogged) return;
+    const p = getProd(m.productId);
+    out.push({ date:m.ts, productId:m.productId, name:p?.name||m.productName||'—', bar:p?.bar||m.bar||'',
+      cat:p?p.cat:m.cat, company:p?p.company:m.company, qty:+m.qty||0, type:m.type, reason:m.reason||'', user:m.user||'—',
+      location:m.location||'shop', ref:m.saleId||'', cost:p?.cost??m.unitCost??0 });
+  });
+  DB.sales.forEach(s => {
+    if (s.stockLogged) return;
+    s.items.forEach(i => {
+      const p = (i.bar && prodByBar[i.bar]) || null;
+      out.push({ date:s.date, productId:p?.id||null, name:i.name, bar:i.bar||'', cat:itemCatId(i), company:itemCompanyId(i),
+        qty:-(i.qty||0), type:i.gift?'gift':'sale', reason:(i.gift?'Gift':'Sale')+' #'+s.id.slice(-6)+(s.exhibitionName?' · '+s.exhibitionName:''),
+        user:s.cashier||'—', location:s.exhibitionId?'exhibition':'shop', ref:s.id, cost:p?.cost??i.cost??0, rebuilt:true });
+    });
+  });
+  return out.sort((a,b)=>new Date(b.date)-new Date(a.date));
+}
+
+// ══════════════════════════════════════════
+// INVENTORY REPORTS — Stock · Moves History · Moves Analysis · Valuation (reports only)
+// ══════════════════════════════════════════
+const INV_TABS = {
+  stock:     { title:'Stock', dates:'asof',
+               filters:[['instock','In stock'],['low','Low stock'],['out','Out of stock'],['nocost','Missing cost'],['suspicious','⚠ Suspicious only']],
+               groups:[['','No grouping'],['company','Company'],['category','Category']] },
+  moves:     { title:'Moves History', dates:'range',
+               filters:[['in','Incoming (+)'],['out','Outgoing (−)'],['sale','Sales'],['gift','Gifts'],['manual','Manual stock edits'],['edit','Sale edits / deletes'],['exh','Exhibition moves'],['shop','Shop location only']],
+               groups:[['','No grouping'],['product','Product'],['company','Company'],['category','Category'],['type','Type'],['user','User'],['day','Day']] },
+  analysis:  { title:'Moves Analysis', dates:'range',
+               filters:[['shop','Shop sales'],['exh','Exhibition sales'],['gifts','Rows with gifts only']],
+               groups:[['product','Product'],['company','Company'],['category','Category']] },
+  valuation: { title:'Valuation', dates:'asof',
+               filters:[['hidezero','Hide zero stock'],['nocost','Only products missing cost']],
+               groups:[['both','Company & Category'],['company','Company'],['category','Category']] },
+};
+const INV = { tab:'stock', filters:{ stock:new Set(), moves:new Set(), analysis:new Set(), valuation:new Set() }, group:{ stock:'', moves:'', analysis:'product', valuation:'both' }, last:null };
+const _pad = n => String(n).padStart(2,'0');
+const _dkey = d => d.getFullYear()+'-'+_pad(d.getMonth()+1)+'-'+_pad(d.getDate());
+const invCatName = id => getCat(id)?.name || 'Uncategorized';
+const invNum = n => (Math.round(n*100)/100).toLocaleString('en-IQ');
+function invRange() {
+  const f = document.getElementById('inv-from').value;
+  let t = document.getElementById('inv-to').value;
+  // Stock / Valuation: "As of" today (or later) is simply the current stock
+  if (INV_TABS[INV.tab].dates==='asof' && t && t >= _dkey(new Date())) t = '';
+  return { from: f ? new Date(f+'T00:00:00') : null, to: t ? new Date(t+'T23:59:59.999') : null, fStr:f, tStr:t };
+}
+
+function invSetDefaultDates() {
+  const now = new Date();
+  document.getElementById('inv-from').value = _dkey(new Date(now.getFullYear(), now.getMonth(), 1));
+  document.getElementById('inv-to').value   = _dkey(now);
+}
+window.openInventory = async function() {
+  if (!document.getElementById('inv-from').value && !document.getElementById('inv-to').value) invSetDefaultDates();
+  window.invTab(INV.tab, true);
+  if (!INV_MOVES_LOADED) { await loadInvMoves(); renderInv(); }
+};
+window.invReload = async function() { INV_MOVES_LOADED = false; document.getElementById('inv-hint').textContent = 'Loading stock moves...'; await loadInvMoves(); renderInv(); toast('Inventory reports refreshed','ok'); };
+window.invTab = function(tab, keep) {
+  INV.tab = tab;
+  const cfg = INV_TABS[tab];
+  document.querySelectorAll('#inv-tabs .inv-tab').forEach(b => b.classList.toggle('active', b.dataset.tab===tab));
+  document.getElementById('inv-group').innerHTML = cfg.groups.map(([v,l]) => `<option value="${v}">${l}</option>`).join('');
+  document.getElementById('inv-group').value = INV.group[tab];
+  document.getElementById('inv-filters').innerHTML = cfg.filters.map(([v,l]) =>
+    `<label><input type="checkbox" value="${v}" ${INV.filters[tab].has(v)?'checked':''} onchange="window.invSetFilter('${v}',this.checked)"> ${l}</label>`).join('');
+  document.getElementById('inv-period-wrap').style.display  = tab==='analysis' ? '' : 'none';
+  document.getElementById('inv-measure-wrap').style.display = tab==='analysis' ? '' : 'none';
+  document.getElementById('inv-from-wrap').style.display    = cfg.dates==='asof' ? 'none' : '';
+  document.getElementById('inv-to-lbl').textContent         = cfg.dates==='asof' ? 'As of' : 'To';
+  renderInv();
+};
+window.invSetFilter = function(v, on) { const f = INV.filters[INV.tab]; on ? f.add(v) : f.delete(v); renderInv(); };
+window.invToggleFilters = function(e) { e.stopPropagation(); document.getElementById('inv-filters').classList.toggle('open'); };
+document.addEventListener('click', e => { if (!e.target.closest?.('.inv-dd')) document.getElementById('inv-filters')?.classList.remove('open'); });
+window.invClear = function() {
+  INV.filters[INV.tab].clear(); INV.group[INV.tab] = INV_TABS[INV.tab].groups[0][0];
+  document.getElementById('inv-q').value = '';
+  invSetDefaultDates();
+  window.invTab(INV.tab);
+};
+
+function renderInv() {
+  if (!document.getElementById('v-inventory').classList.contains('active')) return;
+  INV.group[INV.tab] = document.getElementById('inv-group').value;
+  const nF = INV.filters[INV.tab].size;
+  document.getElementById('inv-fcount').innerHTML = nF ? `<span class="inv-fcount">${nF}</span>` : '';
+  const res = ({ stock:invStock, moves:invMoves, analysis:invAnalysis, valuation:invValuation })[INV.tab]();
+  INV.last = res;
+  document.getElementById('inv-hint').innerHTML = (INV_MOVES_LOADING ? '⏳ Loading stock moves... ' : '') + (res.hint||'');
+  document.getElementById('inv-wrap').innerHTML = res.html;
+}
+window.renderInv = renderInv;
+
+// Generic grouped table → { html, aoa }. cols: {h, v(row), money?, num?, sum?}
+function invTable(cols, rows, groupFn, groupSort) {
+  const N = cols.length;
+  const cell = (c, v) => c.money ? fmt(v||0) : c.num ? invNum(v||0) : (v ?? '');
+  const sums = rs => cols.map(c => c.sum ? rs.reduce((a,r)=>a+(+c.v(r)||0),0) : null);
+  const aoa = [cols.map(c=>c.h)];
+  const toX = (c, v) => c.money ? Math.round(v||0) : c.num ? (+v||0) : (v ?? '');
+  let body = '';
+  const rowHTML = r => '<tr>'+cols.map(c => `<td class="${c.money||c.num?'num':''}">${c.html ? c.html(r) : escapeHtml(String(cell(c,c.v(r))))}</td>`).join('')+'</tr>';
+  const sumHTML = (label, sv, cls) => `<tr class="${cls}">`+cols.map((c,k) => k===0 ? `<td>${escapeHtml(label)}</td>` : `<td class="${c.money||c.num?'num':''}">${sv[k]==null?'':escapeHtml(String(cell(c,sv[k])))}</td>`).join('')+'</tr>';
+  if (groupFn) {
+    const g = new Map();
+    rows.forEach(r => { const k = groupFn(r); if (!g.has(k)) g.set(k, []); g.get(k).push(r); });
+    const keys = [...g.keys()].sort(groupSort || ((a,b) => {
+      const last = x => /^(No company|Uncategorized|—)$/.test(x) ? 1 : 0;
+      return last(a)-last(b) || String(a).localeCompare(String(b));
+    }));
+    keys.forEach(k => {
+      const rs = g.get(k);
+      body += `<tr class="inv-grp"><td colspan="${N}">▸ ${escapeHtml(String(k))} <span style="font-weight:400">(${rs.length})</span></td></tr>`;
+      aoa.push(['▸ '+k+' ('+rs.length+')']);
+      rs.forEach(r => { body += rowHTML(r); aoa.push(cols.map(c=>toX(c,c.v(r)))); });
+      const sv = sums(rs);
+      if (cols.some(c=>c.sum)) { body += sumHTML('Subtotal — '+k, sv, 'inv-sub'); aoa.push(cols.map((c,i)=>i===0?'Subtotal — '+k:(sv[i]==null?'':toX(c,sv[i])))); }
+    });
+  } else {
+    rows.forEach(r => { body += rowHTML(r); aoa.push(cols.map(c=>toX(c,c.v(r)))); });
+  }
+  const tv = sums(rows);
+  if (cols.some(c=>c.sum) && rows.length) { body += sumHTML('Grand Total', tv, 'inv-total'); aoa.push(cols.map((c,i)=>i===0?'GRAND TOTAL':(tv[i]==null?'':toX(c,tv[i])))); }
+  if (!rows.length) body = `<tr><td colspan="${N}" style="padding:28px;text-align:center;color:var(--tx3)">No records match.</td></tr>`;
+  const html = `<div class="rep-tbl"><table class="inv-tbl"><thead><tr>${cols.map(c=>`<th class="${c.money||c.num?'num':''}">${c.h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return { html, aoa };
+}
+const invSearch = (q, ...parts) => !q || parts.join(' ').toLowerCase().includes(q);
+
+// ── Stock (current, or as of a date — rebuilt from recorded shop moves after that date) ──
+function invStockRows() {
+  const { to, tStr } = invRange();
+  const after = {};
+  if (to) invAllMoves().forEach(m => { if (m.location==='shop' && m.productId && new Date(m.date)>to) after[m.productId]=(after[m.productId]||0)+m.qty; });
+  return DB.products.map(p => {
+    const shop = to ? Math.max(0, (p.stock||0) - (after[p.id]||0)) : (p.stock||0);
+    const exh  = to ? 0 : exhAt(p.id);
+    const qty  = shop + exh, cost = p.cost||0;
+    const status = qty<=0 ? 'out' : (p.threshold>0 && qty<=p.threshold ? 'warn' : 'ok');
+    return { p, name:p.name, bar:p.bar||'', cat:invCatName(p.cat), company:companyName(p.company), shop, exh, qty, cost, value:qty*cost, status, threshold:p.threshold||0 };
+  }).sort((a,b)=>a.name.localeCompare(b.name));
+}
+// Suspicious = far above normal (Tukey fence: Q3 + 3×IQR over all stocked products, with a floor) or a 1–2 character barcode
+function invFlag(rows) {
+  const fence = (vals, floor) => {
+    const v = vals.filter(x=>x>0).sort((a,b)=>a-b); if (v.length<4) return Infinity;
+    const q = f => { const i=(v.length-1)*f, lo=Math.floor(i); return v[lo]+(v[Math.ceil(i)]-v[lo])*(i-lo); };
+    return Math.max(floor, q(.75) + 3*(q(.75)-q(.25)));
+  };
+  const qF = fence(rows.map(r=>r.qty), 20), vF = fence(rows.map(r=>r.value), 1);
+  rows.forEach(r => {
+    r.flags = [];
+    if (r.qty > qF)   r.flags.push('High qty');
+    if (r.value > vF) r.flags.push('High value');
+    const bl = String(r.bar||'').trim().length;
+    if (bl && bl <= 2) r.flags.push('Short barcode');
+    else if (!bl)      r.flags.push('No barcode');
+  });
+  return { qF, vF };
+}
+function invStock() {
+  const q = srchVal('inv-q'), f = INV.filters.stock, grp = INV.group.stock, { tStr } = invRange();
+  const st = ['instock','low','out'].filter(x=>f.has(x));
+  const all = invStockRows(); const fences = invFlag(all);
+  const rows = all.filter(r =>
+    invSearch(q, r.name, r.bar, r.cat, r.company) &&
+    (!st.length || st.some(x => x==='instock' ? r.qty>0 : x==='low' ? r.status==='warn' : r.status==='out')) &&
+    (!f.has('nocost') || !r.cost) &&
+    (!f.has('suspicious') || r.flags.length));
+  const badge = r => r.status==='out' ? '<span class="inv-pill out">OUT</span>' : r.status==='warn' ? '<span class="inv-pill warn">LOW</span>' : '<span class="inv-pill ok">OK</span>';
+  const cols = [
+    { h:'Product', v:r=>r.name, html:r=>`<b>${escapeHtml(r.name)}</b>` },
+    { h:'Barcode', v:r=>r.bar, html:r=>`<span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--tx3)">${escapeHtml(r.bar)}</span>` },
+    { h:'Category', v:r=>r.cat }, { h:'Company', v:r=>r.company },
+    { h:'Shop Qty', v:r=>r.shop, num:true, sum:true },
+    ...(tStr ? [] : [{ h:'At Exhibition', v:r=>r.exh, num:true, sum:true }]),
+    { h:'On Hand', v:r=>r.qty, num:true, sum:true },
+    { h:'Unit Cost', v:r=>r.cost, money:true },
+    { h:'Value', v:r=>r.value, money:true, sum:true },
+    { h:'Alert At', v:r=>r.threshold, num:true },
+    { h:'Status', v:r=>r.status==='out'?'Out of stock':r.status==='warn'?'Low stock':'OK', html:badge },
+    { h:'⚠ Flags', v:r=>r.flags.join(', '), html:r=>r.flags.map(x=>`<span class="inv-flag" title="${x==='High qty'?'Quantity far above normal (> '+invNum(fences.qF)+')':x==='High value'?'Value far above normal (> '+fmt(fences.vF)+')':'Barcode looks wrong'}">⚠ ${x}</span>`).join('') },
+  ];
+  const t = invTable(cols, rows, grp ? (r => grp==='company' ? r.company : r.cat) : null);
+  const noCost = rows.filter(r=>!r.cost).length;
+  const nSus = all.filter(r=>r.flags.length).length;
+  return { title:'Stock'+(tStr?' as of '+tStr:''), html:t.html, sheets:[{ name:'Stock', aoa:t.aoa }],
+    hint: `${rows.length} product${rows.length!==1?'s':''}${tStr?` · Stock as of ${tStr} (estimated from recorded stock moves after that date — manual edits made before move logging started are not known)`:' · current stock'}${noCost?` · ⚠ ${noCost} without a cost (value 0)`:''}${nSus?` · 🚩 ${nSus} suspicious product${nSus!==1?'s':''} (use Filters → ⚠ Suspicious only)`:''}` };
+}
+
+// ── Moves History ──
+function invMoves() {
+  const q = srchVal('inv-q'), f = INV.filters.moves, grp = INV.group.moves, { from, to } = invRange();
+  const kinds = { sale:['sale'], gift:['gift'], manual:['manual','initial'], edit:['sale_edit','sale_delete'], exh:['exhibition_out','exhibition_in'] };
+  const wantTypes = Object.keys(kinds).filter(k=>f.has(k)).flatMap(k=>kinds[k]);
+  const rows = invAllMoves().filter(m => {
+    const d = new Date(m.date);
+    if (from && d<from) return false;
+    if (to && d>to) return false;
+    if (f.has('in') && !f.has('out') && m.qty<=0) return false;
+    if (f.has('out') && !f.has('in') && m.qty>=0) return false;
+    if (wantTypes.length && !wantTypes.includes(m.type) && !(f.has('exh') && m.location==='exhibition')) return false;
+    if (f.has('shop') && m.location!=='shop') return false;
+    return invSearch(q, m.name, m.bar, m.user, m.reason, MOVE_TYPES[m.type]||m.type, companyName(m.company), invCatName(m.cat));
+  });
+  const cols = [
+    { h:'Date', v:r=>fmtDT(r.date), html:r=>`<span style="font-size:12px;white-space:nowrap">${fmtDT(r.date)}</span>` },
+    { h:'Product', v:r=>r.name, html:r=>`<b>${escapeHtml(r.name)}</b>${r.bar?`<br><small style="font-family:'DM Mono',monospace;color:var(--tx3)">${escapeHtml(r.bar)}</small>`:''}` },
+    { h:'Company', v:r=>companyName(r.company) },
+    { h:'Location', v:r=>r.location==='exhibition'?'Exhibition':'Shop' },
+    { h:'In', v:r=>r.qty>0?r.qty:0, num:true, sum:true, html:r=>r.qty>0?`<span class="inv-pill in">+${invNum(r.qty)}</span>`:'' },
+    { h:'Out', v:r=>r.qty<0?-r.qty:0, num:true, sum:true, html:r=>r.qty<0?`<span class="inv-pill out">−${invNum(-r.qty)}</span>`:'' },
+    { h:'Type', v:r=>MOVE_TYPES[r.type]||r.type },
+    { h:'Reason', v:r=>r.reason+(r.rebuilt?' (from sales data)':''), html:r=>`<span style="font-size:12px">${escapeHtml(r.reason)}</span>${r.rebuilt?' <small style="color:var(--tx3)">· from sales data</small>':''}${r.ref?` <a href="#" style="font-size:11px" onclick="event.preventDefault();window.openSaleById('${r.ref}')">🧾</a>`:''}` },
+    { h:'User', v:r=>r.user },
+  ];
+  const gf = { product:r=>r.name, company:r=>companyName(r.company), category:r=>invCatName(r.cat), type:r=>MOVE_TYPES[r.type]||r.type, user:r=>r.user, day:r=>_dkey(new Date(r.date)) }[grp];
+  const t = invTable(cols, rows, gf || null, grp==='day' ? (a,b)=>b.localeCompare(a) : null);
+  const rebuilt = rows.filter(r=>r.rebuilt).length;
+  return { title:'Moves History', html:t.html, sheets:[{ name:'Moves History', aoa:t.aoa }],
+    hint: `${rows.length.toLocaleString()} move${rows.length!==1?'s':''}${rebuilt?` · ${rebuilt.toLocaleString()} rebuilt from older sales data`:''} · Stock moves are logged from now on; older manual stock edits were not recorded` };
+}
+
+// ── Moves Analysis (pivot) ──
+function invPeriodKey(d, period) {
+  d = new Date(d);
+  if (period==='month') return d.getFullYear()+'-'+_pad(d.getMonth()+1);
+  if (period==='week') { const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()-((x.getDay()+6)%7)); return _dkey(x); }
+  return _dkey(d);
+}
+function invPeriodLabel(k, period) {
+  if (period==='month') { const [y,m]=k.split('-'); return new Date(+y,+m-1,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'}); }
+  const [y,m,dd]=k.split('-'); const d=new Date(+y,+m-1,+dd);
+  return (period==='week'?'Wk ':'')+d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+}
+function invAnalysis() {
+  const q = srchVal('inv-q'), f = INV.filters.analysis, grp = INV.group.analysis;
+  const period = document.getElementById('inv-period').value, measure = document.getElementById('inv-measure').value;
+  let { from, to } = invRange(); let defaulted = false;
+  if (!to) to = new Date(new Date().setHours(23,59,59,999));
+  if (!from) { defaulted = true; const d=new Date(to); if (period==='day') d.setDate(d.getDate()-29); else if (period==='week') d.setDate(d.getDate()-7*11); else { d.setMonth(d.getMonth()-11); d.setDate(1); } d.setHours(0,0,0,0); from = d; }
+  let periods = []; for (let d=new Date(from), g=0; d<=to && g<4000; d.setDate(d.getDate()+1), g++) { const k=invPeriodKey(d,period); if (periods[periods.length-1]!==k) periods.push(k); }
+  const MAXP = 62, capped = periods.length>MAXP; if (capped) periods = periods.slice(-MAXP);
+  const pset = new Set(periods);
+  const prodByBar = {}; DB.products.forEach(p => { if (p.bar) prodByBar[p.bar]=p; });
+  const rowsMap = new Map();
+  DB.sales.forEach(s => {
+    const d = new Date(s.date); if (d<from || d>to) return;
+    const isExh = !!s.exhibitionId;
+    if (f.has('shop') && !f.has('exh') && isExh) return;
+    if (f.has('exh') && !f.has('shop') && !isExh) return;
+    const pk = invPeriodKey(d, period); if (!pset.has(pk)) return;
+    const r = s.subtotal>0 ? s.total/s.subtotal : 1;
+    s.items.forEach(i => {
+      const key = grp==='company' ? companyName(itemCompanyId(i)) : grp==='category' ? invCatName(itemCatId(i)) : (i.name||'—');
+      if (!rowsMap.has(key)) rowsMap.set(key, { label:key, cells:{}, qty:0, rev:0, gifts:0, giftval:0 });
+      const row = rowsMap.get(key), c = row.cells[pk] || (row.cells[pk] = { qty:0, rev:0, gifts:0, giftval:0 });
+      const qn = i.qty||0;
+      if (i.gift) { const gv = qn*(i.listPrice ?? prodByBar[i.bar]?.price ?? 0); c.gifts+=qn; c.giftval+=gv; row.gifts+=qn; row.giftval+=gv; }
+      else { const rv=(i.line||0)*r; c.qty+=qn; c.rev+=rv; row.qty+=qn; row.rev+=rv; }
+    });
+  });
+  let rows = [...rowsMap.values()].filter(r => invSearch(q, r.label) && (!f.has('gifts') || r.gifts>0)).sort((a,b)=>b.rev-a.rev||b.qty-a.qty||a.label.localeCompare(b.label));
+  const mLbl = { qty:'Qty sold', rev:'Revenue', gifts:'Gifts count', giftval:'Gift value' }[measure];
+  const mFmt = v => (measure==='rev'||measure==='giftval') ? fmt(v) : invNum(v);
+  const mX = v => (measure==='rev'||measure==='giftval') ? Math.round(v) : v;
+  const gLbl = { product:'Product', company:'Company', category:'Category' }[grp];
+  const colTot = periods.map(k => rows.reduce((a,r)=>a+(r.cells[k]?.[measure]||0),0));
+  const T = rows.reduce((a,r)=>({ qty:a.qty+r.qty, rev:a.rev+r.rev, gifts:a.gifts+r.gifts, giftval:a.giftval+r.giftval }), { qty:0, rev:0, gifts:0, giftval:0 });
+  const head = `<tr><th>${gLbl}</th>${periods.map(k=>`<th class="num">${invPeriodLabel(k,period)}</th>`).join('')}<th class="num" style="border-left:2px solid var(--bdr)">Qty Sold</th><th class="num">Revenue</th><th class="num">Gifts</th><th class="num">Gift Value</th></tr>`;
+  const body = rows.length ? rows.map(r => `<tr><td><b>${escapeHtml(r.label)}</b></td>${periods.map(k=>{ const v=r.cells[k]?.[measure]||0; return `<td class="num" style="${v?'':'color:var(--tx3)'}">${v?mFmt(v):'·'}</td>`; }).join('')}
+      <td class="num" style="border-left:2px solid var(--bdr);font-weight:700">${invNum(r.qty)}</td><td class="num" style="font-weight:700;color:var(--gr)">${fmt(r.rev)}</td><td class="num">${invNum(r.gifts)}</td><td class="num">${fmt(r.giftval)}</td></tr>`).join('')
+    + `<tr class="inv-total"><td>Total</td>${colTot.map(v=>`<td class="num">${v?mFmt(v):'·'}</td>`).join('')}<td class="num">${invNum(T.qty)}</td><td class="num">${fmt(T.rev)}</td><td class="num">${invNum(T.gifts)}</td><td class="num">${fmt(T.giftval)}</td></tr>`
+    : `<tr><td colspan="${periods.length+5}" style="padding:28px;text-align:center;color:var(--tx3)">No sales in this period.</td></tr>`;
+  const html = `<div style="font-size:12px;color:var(--tx2);margin-bottom:6px">Cells show <b>${mLbl}</b> per ${period} · totals on the right</div><div class="rep-tbl" style="overflow-x:auto"><table class="inv-tbl" style="min-width:${Math.max(620,220+periods.length*90+380)}px"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  const aoa = [[gLbl, ...periods.map(k=>invPeriodLabel(k,period)+' ('+mLbl+')'), 'Qty Sold','Revenue (IQD)','Gifts','Gift Value (IQD)']];
+  rows.forEach(r => aoa.push([r.label, ...periods.map(k=>mX(r.cells[k]?.[measure]||0)), r.qty, Math.round(r.rev), r.gifts, Math.round(r.giftval)]));
+  if (rows.length) aoa.push(['TOTAL', ...colTot.map(mX), T.qty, Math.round(T.rev), T.gifts, Math.round(T.giftval)]);
+  return { title:'Moves Analysis — '+gLbl+' by '+period, html, sheets:[{ name:'Moves Analysis', aoa }],
+    hint: `${rows.length} row${rows.length!==1?'s':''} · ${_dkey(from)} → ${_dkey(to)}${defaulted?' (default range — pick dates to change it)':''}${capped?` · showing the last ${MAXP} ${period}s, choose a larger period to see more`:''} · Revenue is after discounts · Gift value uses the selling price` };
+}
+
+// ── Valuation ──
+function invValuation() {
+  const q = srchVal('inv-q'), f = INV.filters.valuation, grp = INV.group.valuation, { tStr } = invRange();
+  const items = invStockRows().filter(r => invSearch(q, r.name, r.bar, r.cat, r.company) && (!f.has('hidezero') || r.qty>0) && (!f.has('nocost') || !r.cost));
+  const total = items.reduce((a,r)=>a+r.value,0);
+  // Selling value = qty × current selling price; expected profit = selling value − cost value
+  const sellOf = r => r.qty*(r.p?.price||0);
+  const sellTotal = items.reduce((a,r)=>a+sellOf(r),0), profitTotal = sellTotal-total;
+  const pctTxt = (num, den) => den>0 ? (num/den*100).toFixed(1)+'%' : '—';
+  const sheets = []; let html = `<div class="stats-grid">
+    <div class="stat-card"><div class="slbl">Total Stock Value <small style="font-weight:400;text-transform:none">(cost)</small></div><div class="sval" style="color:var(--gr)">${fmt(total)}</div><div class="ssub">${tStr?'as of '+tStr:'current'}</div></div>
+    <div class="stat-card"><div class="slbl">Selling Value <small style="font-weight:400;text-transform:none">(qty × price)</small></div><div class="sval">${fmt(sellTotal)}</div></div>
+    <div class="stat-card"><div class="slbl">Expected Profit</div><div class="sval" style="color:${profitTotal<0?'var(--re)':'var(--gr)'}">${fmt(profitTotal)}</div><div class="ssub" style="color:${profitTotal<0?'var(--re)':'var(--gr)'}">${pctTxt(profitTotal,sellTotal)} margin</div></div>
+    <div class="stat-card"><div class="slbl">Products</div><div class="sval">${items.length}</div></div>
+    <div class="stat-card"><div class="slbl">Units On Hand</div><div class="sval">${invNum(items.reduce((a,r)=>a+r.qty,0))}</div></div>
+    <div class="stat-card"><div class="slbl">Missing Cost</div><div class="sval" style="color:var(--amber)">${items.filter(r=>!r.cost).length}</div></div></div>`;
+  const section = (key, label) => {
+    const g = new Map();
+    items.forEach(r => { const k = r[key]; if (!g.has(k)) g.set(k, { name:k, count:0, qty:0, value:0, sell:0 }); const x=g.get(k); x.count++; x.qty+=r.qty; x.value+=r.value; x.sell+=sellOf(r); });
+    g.forEach(x => { x.profit = x.sell - x.value; });
+    const rows = [...g.values()].sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name));
+    const max = Math.max(1, ...rows.map(r=>r.value));
+    html += `<div class="inv-sec-title">💰 Value by ${label}</div><div class="inv-bars">${rows.length?rows.map(r=>`<div class="inv-bar-row"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</div><div class="inv-bar-track"><div class="inv-bar-fill" style="width:${Math.max(r.value>0?1:0,r.value/max*100)}%"></div></div><div class="inv-bar-val">${fmt(r.value)}</div></div>`).join(''):'<div style="color:var(--tx3);font-size:13px">Nothing to show.</div>'}</div>`;
+    const t = invTable([
+      { h:label, v:r=>r.name, html:r=>`<b>${escapeHtml(r.name)}</b>` },
+      { h:'Products', v:r=>r.count, num:true, sum:true },
+      { h:'Units On Hand', v:r=>r.qty, num:true, sum:true },
+      { h:'Stock Value (Cost)', v:r=>r.value, money:true, sum:true },
+      { h:'Selling Value', v:r=>r.sell, money:true, sum:true },
+      { h:'Expected Profit', v:r=>r.profit, money:true, sum:true, html:r=>`<span style="font-weight:700;color:${r.profit<0?'var(--re)':'var(--gr)'}">${fmt(r.profit)}</span>` },
+      { h:'Margin %', v:r=>r.sell>0?+(r.profit/r.sell*100).toFixed(1):0, num:true, html:r=>pctTxt(r.profit,r.sell) },
+      { h:'% of Total', v:r=>total>0?+(r.value/total*100).toFixed(1):0, num:true, html:r=>(total>0?(r.value/total*100).toFixed(1):'0')+'%' },
+    ], rows, null);
+    html += t.html;
+    sheets.push({ name:'By '+label, aoa:t.aoa });
+  };
+  if (grp==='both' || grp==='company')  section('company', 'Company');
+  if (grp==='both' || grp==='category') section('cat', 'Category');
+  return { title:'Stock Valuation'+(tStr?' as of '+tStr:''), html, sheets,
+    hint: `Stock value = qty × cost · Selling value = qty × current selling price · Expected profit = selling − cost${items.some(r=>!r.cost&&r.qty>0)?' · ⚠ products without a cost make the expected profit look higher than it is':''}${tStr?' · as of '+tStr+' (estimated from recorded stock moves)':' · includes stock at a running exhibition'}` };
+}
+
+// ── Export / Print ──
+window.invExport = function() {
+  const r = INV.last; if (!r) return;
+  const wb = XLSX.utils.book_new();
+  const meta = [['Shathriat — Inventory Report: '+r.title], ['Generated', fmtDT(new Date().toISOString())], ['Search', document.getElementById('inv-q').value||'—'],
+    ['Filters', [...INV.filters[INV.tab]].map(v=>(INV_TABS[INV.tab].filters.find(x=>x[0]===v)||[,v])[1]).join(', ')||'—'],
+    ['Group By', document.getElementById('inv-group').selectedOptions[0]?.text||'—'], ['Dates', [document.getElementById('inv-from').value, document.getElementById('inv-to').value].filter(Boolean).join(' → ')||'—'], ['']];
+  r.sheets.forEach((sh, i) => {
+    const ws = XLSX.utils.aoa_to_sheet(i===0 ? [...meta, ...sh.aoa] : sh.aoa);
+    ws['!cols'] = (sh.aoa[0]||[]).map((h,k)=>({ wch: k===0 ? 30 : Math.max(12, String(h).length+2) }));
+    XLSX.utils.book_append_sheet(wb, ws, sh.name.slice(0,31));
+  });
+  const fn = `Shathriat_Inventory_${INV_TABS[INV.tab].title.replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.xlsx`;
+  XLSX.writeFile(wb, fn); toast('✅ Exported: '+fn,'ok');
+};
+window.invPrint = function() {
+  const r = INV.last; if (!r) return;
+  const w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups to print','err'); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(r.title)}</title><style>
+    :root{--bg:#fff;--sur:#fff;--sur2:#F0EFE9;--bdr:#ccc;--tx:#111;--tx2:#555;--tx3:#888;--gr:#2D6A4F;--gr-l:#E8F4F0;--re:#C0392B;--re-l:#FDECEA;--amber:#B45309;--amber-l:#FEF3C7;--or:#E9762B;--r:6px;--rs:6px;--sh:none}
+    body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:16px} h1{font-size:16px;margin:0 0 4px} .meta{color:#555;margin-bottom:12px}
+    table{width:100%;border-collapse:collapse;margin-bottom:12px} th,td{border:1px solid #ccc;padding:4px 6px;text-align:left} th{background:#eee}
+    .num{text-align:right} tr.inv-grp td{background:#E8F4F0;font-weight:700} tr.inv-sub td{background:#f3f3f3;font-weight:700} tr.inv-total td{background:#222;color:#fff;font-weight:700}
+    .stats-grid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.stat-card{border:1px solid #ccc;padding:8px;border-radius:6px;min-width:120px}.slbl{font-size:9px;color:#666;text-transform:uppercase}.sval{font-size:15px;font-weight:700}
+    .inv-sec-title{font-weight:700;margin:12px 0 6px;text-transform:uppercase;font-size:10px;color:#555}.inv-bar-row{display:grid;grid-template-columns:160px 1fr 110px;gap:8px;align-items:center;margin-bottom:4px}
+    .inv-bar-track{height:12px;background:#eee;border-radius:3px;overflow:hidden}.inv-bar-fill{height:100%;background:#2D6A4F;-webkit-print-color-adjust:exact;print-color-adjust:exact}.inv-bar-val{text-align:right;font-weight:700}
+    .inv-pill{font-weight:700} a{display:none} @page{margin:12mm}
+  </style></head><body><h1>Shathriat — ${escapeHtml(r.title)}</h1><div class="meta">${escapeHtml(fmtDT(new Date().toISOString()))}${document.getElementById('inv-q').value?' · Search: '+escapeHtml(document.getElementById('inv-q').value):''}</div>${r.html}</body></html>`);
+  w.document.close(); w.focus(); setTimeout(()=>w.print(), 300);
+};
 
 // ══════════════════════════════════════════
 // WIRE ALL BUTTONS — runs at module load time
@@ -3580,14 +4368,18 @@ async function _applyStockDiff(originalItems, newItems, sale) {
   });
   // Exhibition sales draw from the exhibition's stock while it is still open; otherwise from the shop
   const exh = sale && sale.exhibitionId ? DB.exhibitions.find(e=>e.id===sale.exhibitionId && e.status==='open') : null;
+  const _isDel = !newItems.length;
+  const _moves = changes.map(({p,diff}) => mvRec(p, diff, _isDel?'sale_delete':'sale_edit', (_isDel?'Sale deleted #':'Sale edited #')+(sale?.id||'').slice(-6), { saleId:sale?.id||null, location: exh?'exhibition':'shop' }));
   if (exh) {
     if (!changes.length) return;
+    logMoves(_moves);
     const upd={}; changes.forEach(({p,diff})=>{ upd['items.'+p.id]=Math.max(0,exhQty(exh,p.id)+diff); });
     await updateDoc(doc(db,'exhibitions',exh.id), upd);
     return;
   }
   await Promise.all(changes.map(({p,diff})=>updateDoc(doc(db,'products',p.id),{stock:Math.max(0,(p.stock||0)+diff)})));
   changes.forEach(({p,diff})=>{ p.stock=Math.max(0,(p.stock||0)+diff); });
+  logMoves(_moves);
 }
 
 function openEditSale(s) {
