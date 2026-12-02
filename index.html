@@ -784,6 +784,14 @@ tr.pt-sel td{background:var(--gr-l);}
           <div id="pm-list"></div>
           <div id="pm-empty" style="padding:18px 14px;font-size:13px;color:var(--tx3);display:none;">No payment methods yet. Click + Add to create one.</div>
         </div>
+        <!-- Suppliers -->
+        <div class="cost-sec" style="max-width:520px;">
+          <div class="cost-sec-hdr" style="display:flex;align-items:center;justify-content:space-between;">
+            <span>🚛 Suppliers</span>
+            <button class="btn-p" style="padding:5px 11px;font-size:12px;" onclick="window.openSupplierForm()">+ Add</button>
+          </div>
+          <div id="sup-list"></div>
+        </div>
         <!-- Companies -->
         <div class="cost-sec" style="max-width:520px;">
           <div class="cost-sec-hdr" style="display:flex;align-items:center;justify-content:space-between;">
@@ -1012,8 +1020,20 @@ tr.pt-sel td{background:var(--gr-l);}
     <h3 id="co-title">Add Company</h3>
     <div class="modal-sub">Companies you can link to products</div>
     <div class="fl"><label>Name *</label><input class="fi" id="co-name" placeholder="e.g. Faber-Castell" onkeydown="if(event.key==='Enter')window.saveCompany()"></div>
+    <div class="fl"><label>Supplier</label><select class="fi" id="co-supplier"></select></div>
     <input type="hidden" id="co-id">
     <div class="modal-foot"><button class="btn-s" onclick="closeM('m-company')">Cancel</button><button class="btn-p" onclick="window.saveCompany()">Save</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="m-supplier">
+  <div class="modal" style="max-width:380px">
+    <h3 id="sup-title">Add Supplier</h3>
+    <div class="modal-sub">A supplier can supply several companies</div>
+    <div class="fl"><label>Name *</label><input class="fi" id="sup-name" placeholder="e.g. Al-Noor Trading"></div>
+    <div class="fl"><label>Phone</label><input class="fi" id="sup-phone" type="tel" placeholder="07xx-xxx-xxxx"></div>
+    <div class="fl"><label>Note</label><input class="fi" id="sup-note" placeholder="Optional"></div>
+    <input type="hidden" id="sup-id">
+    <div class="modal-foot"><button class="btn-s" onclick="closeM('m-supplier')">Cancel</button><button class="btn-p" onclick="window.saveSupplier()">Save</button></div>
   </div>
 </div>
 <div class="modal-bg" id="m-debt">
@@ -1084,6 +1104,7 @@ const COL = {
   logs:           () => collection(db, 'logs'),
   exhibitions:    () => collection(db, 'exhibitions'),
   companies:      () => collection(db, 'companies'),
+  suppliers:      () => collection(db, 'suppliers'),
   stockMoves:     () => collection(db, 'stock_moves'),
 };
 
@@ -1113,7 +1134,7 @@ function writeLog(action, details={}) {
 // ══════════════════════════════════════════
 // LOCAL STATE (populated from Firestore)
 // ══════════════════════════════════════════
-let DB = { products:[], cats:[], sales:[], shifts:[], customers:[], users:[], paymentMethods:[], expenses:[], exhibitions:[], companies:[] };
+let DB = { products:[], cats:[], sales:[], shifts:[], customers:[], users:[], paymentMethods:[], expenses:[], exhibitions:[], companies:[], suppliers:[] };
 let ME = null;          // logged-in user profile (from Firestore users collection)
 let cart = [];
 let dType = 'pct', dVal = 0;
@@ -1126,6 +1147,9 @@ const getProd = id => DB.products.find(p => p.id === id);
 const getCat  = id => DB.cats.find(c => c.id === id);
 const getCompany  = id => id ? (DB.companies||[]).find(c => c.id === id) : null;
 const companyName = id => getCompany(id)?.name || 'No company';   // old products / deleted companies show as No company
+const getSupplier  = id => id ? (DB.suppliers||[]).find(s => s.id === id) : null;
+const supplierName = id => getSupplier(id)?.name || 'No supplier';
+const companySupplierName = coId => supplierName(getCompany(coId)?.supplierId);   // a product's supplier = its company's supplier
 
 const getCust = id => DB.customers.find(c => c.id === id);
 // ── Roles ──
@@ -1210,7 +1234,7 @@ async function doLogout() {
   writeLog('logout');
   unsubs.forEach(u => u()); unsubs = [];
   cart = []; dVal = 0; selectedCustomer = null; activeShift = null; ME = null;
-  DB = { products:[], cats:[], sales:[], shifts:[], customers:[], users:[], paymentMethods:[], expenses:[], exhibitions:[], companies:[] };
+  DB = { products:[], cats:[], sales:[], shifts:[], customers:[], users:[], paymentMethods:[], expenses:[], exhibitions:[], companies:[], suppliers:[] };
   await signOut(auth);
   document.getElementById('login-pg').classList.remove('hidden');
   document.getElementById('app').classList.remove('on');
@@ -1274,6 +1298,8 @@ async function loadAllData() {
   DB.cats           = catsSnap.docs.map(d  => ({ id:d.id, ...d.data() }));
   try { const coSnap = await getDocs(COL.companies()); DB.companies = coSnap.docs.map(d=>({ id:d.id, ...d.data() })).sort((a,b)=>(a.name||'').localeCompare(b.name||'')); }
   catch(e) { DB.companies = []; console.warn('Companies:', e.message); }
+  try { const spSnap = await getDocs(COL.suppliers()); DB.suppliers = spSnap.docs.map(d=>({ id:d.id, ...d.data() })).sort((a,b)=>(a.name||'').localeCompare(b.name||'')); }
+  catch(e) { DB.suppliers = []; console.warn('Suppliers:', e.message); }
   DB.products       = prodsSnap.docs.map(d => ({ id:d.id, ...d.data() }));
   DB.paymentMethods = pmSnap.docs.map(d => ({ id:d.id, ...d.data() })).sort((a,b)=>(a.order||99)-(b.order||99));
   DB.sales     = salesSnap.docs.map(d => ({
@@ -1476,6 +1502,7 @@ window.clearLogFilters = function() {
 // SETTINGS — Payment Methods
 // ══════════════════════════════════════════
 function renderSettings() {
+  renderSuppliers();
   renderCompanies();
   const list  = document.getElementById('pm-list');
   const empty = document.getElementById('pm-empty');
@@ -2444,7 +2471,7 @@ function srchVal(id){return (document.getElementById(id)?.value||'').trim().toLo
 function prodMatches(p,q){
   if(!q) return true;
   const cat=getCat(p.cat);
-  return (p.name||'').toLowerCase().includes(q)||(p.bar||'').toLowerCase().includes(q)||(cat?cat.name.toLowerCase().includes(q):false)||(getCompany(p.company)?.name||'').toLowerCase().includes(q);
+  return (p.name||'').toLowerCase().includes(q)||(p.bar||'').toLowerCase().includes(q)||(cat?cat.name.toLowerCase().includes(q):false)||(getCompany(p.company)?.name||'').toLowerCase().includes(q)||(getSupplier(getCompany(p.company)?.supplierId)?.name||'').toLowerCase().includes(q);
 }
 function renderCatsList() {
   document.getElementById('cats-list').innerHTML=
@@ -2505,7 +2532,7 @@ function renderProdTable() {
         <td style="font-weight:700;color:var(--gr);font-family:'DM Mono',monospace">${fmt(p.price)}</td>
         <td class="${cls}">${p.stock??0} <small style="font-weight:400;color:var(--tx3)">(alert@${p.threshold??0})</small>${exhAt(p.id)?` <span class="exh-pill">+${exhAt(p.id)} at exhibition</span>`:''}</td>
         <td><span class="cat-tag">${cat?cat.name:'—'}</span></td>
-        <td>${getCompany(p.company)?`<span class="cat-tag">${escapeHtml(getCompany(p.company).name)}</span>`:'<span style="color:var(--tx3);font-size:12px">No company</span>'}</td>
+        <td>${getCompany(p.company)?`<span class="cat-tag">${escapeHtml(getCompany(p.company).name)}</span>${getSupplier(getCompany(p.company).supplierId)?`<br><small style="color:var(--tx3)">🚛 ${escapeHtml(supplierName(getCompany(p.company).supplierId))}</small>`:''}`:'<span style="color:var(--tx3);font-size:12px">No company</span>'}</td>
         <td><div class="td-acts">
           <button class="btn-s" style="padding:4px 8px;font-size:11px" onclick="openLabels('${p.id}')">🏷️</button>
           ${canModifyProd(p)?`
@@ -2748,13 +2775,13 @@ window.exportProducts = function() {
   XLSX.utils.book_append_sheet(wb, ws1, '📁 Categories');
 
   // Sheet 2: All Products
-  const prodRows = [['Name','Barcode','Category','Company','Price (IQD)','Cost (IQD)','Margin %','Stock','Alert Threshold','Status','Emoji']];
+  const prodRows = [['Name','Barcode','Category','Company','Supplier','Price (IQD)','Cost (IQD)','Margin %','Stock','Alert Threshold','Status','Emoji']];
   DB.products.forEach(p => {
     const cat = getCat(p.cat);
     const margin = p.price > 0 && p.cost > 0 ? +((p.price - p.cost) / p.price * 100).toFixed(1) : 0;
     const ss = stockStatus(p);
     prodRows.push([
-      p.name, p.bar, cat ? cat.name : 'Uncategorized', companyName(p.company),
+      p.name, p.bar, cat ? cat.name : 'Uncategorized', companyName(p.company), companySupplierName(p.company),
       Math.round(p.price), Math.round(p.cost || 0), margin,
       p.stock ?? 0, p.threshold ?? 0,
       ss === 'out' ? 'OUT OF STOCK' : ss === 'warn' ? 'LOW STOCK' : 'OK',
@@ -2762,7 +2789,7 @@ window.exportProducts = function() {
     ]);
   });
   const ws2 = XLSX.utils.aoa_to_sheet(prodRows);
-  ws2['!cols'] = [{wch:30},{wch:16},{wch:20},{wch:20},{wch:14},{wch:14},{wch:10},{wch:8},{wch:14},{wch:14},{wch:8}];
+  ws2['!cols'] = [{wch:30},{wch:16},{wch:20},{wch:20},{wch:20},{wch:14},{wch:14},{wch:10},{wch:8},{wch:14},{wch:14},{wch:8}];
   XLSX.utils.book_append_sheet(wb, ws2, '📦 All Products');
 
   // Sheet 3: Stock Alerts
@@ -3730,19 +3757,23 @@ function renderCompanies() {
   const wrap = document.getElementById('co-list'); if (!wrap) return;
   const list = DB.companies||[];
   if (!list.length) { wrap.innerHTML = '<div style="padding:18px 14px;font-size:13px;color:var(--tx3)">No companies yet. Click + Add to create one.</div>'; return; }
-  wrap.innerHTML = list.map(c => {
+  // Grouped by supplier; companies without a supplier come last
+  const groups = [...(DB.suppliers||[]).map(sp => ({ sp, cos:list.filter(c=>c.supplierId===sp.id) })), { sp:null, cos:list.filter(c=>!getSupplier(c.supplierId)) }].filter(g=>g.cos.length);
+  wrap.innerHTML = groups.map(g => `<div style="padding:6px 14px;background:var(--sur2);font-size:11px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--bdr)">${g.sp?'🚛 '+escapeHtml(g.sp.name):'No supplier'}</div>` + g.cos.map(c => {
     const n = DB.products.filter(p=>p.company===c.id).length;
     return `<div class="cost-row" style="justify-content:space-between">
-      <div style="flex:1;min-width:140px"><div style="font-size:14px;font-weight:600">🏢 ${escapeHtml(c.name)}</div><div style="font-size:11px;color:var(--tx3)">${n} product${n!==1?'s':''}</div></div>
-      <button class="btn-s" style="padding:5px 10px;font-size:12px" onclick="window.openCompanyForm('${c.id}')">✏️ Rename</button>
+      <div style="flex:1;min-width:140px"><div style="font-size:14px;font-weight:600">🏢 ${escapeHtml(c.name)}</div><div style="font-size:11px;color:var(--tx3)">${n} product${n!==1?'s':''} · ${escapeHtml(supplierName(c.supplierId))}</div></div>
+      <button class="btn-s" style="padding:5px 10px;font-size:12px" onclick="window.openCompanyForm('${c.id}')">✏️ Edit</button>
       <button class="btn-d" onclick="window.deleteCompany('${c.id}')">Delete</button>
     </div>`;
-  }).join('');
+  }).join('')).join('');
 }
-window.openCompanyForm = function(id) {
+window.openCompanyForm = function(id, presetSupplier) {
   const c = id ? getCompany(id) : null;
-  document.getElementById('co-title').textContent = c ? 'Rename Company' : 'Add Company';
+  document.getElementById('co-title').textContent = c ? 'Edit Company' : 'Add Company';
   document.getElementById('co-name').value = c ? c.name : '';
+  const sv = c ? (getSupplier(c.supplierId) ? c.supplierId : '') : (presetSupplier||'');
+  document.getElementById('co-supplier').innerHTML = '<option value="">— No supplier —</option>'+(DB.suppliers||[]).map(x=>`<option value="${x.id}" ${x.id===sv?'selected':''}>${escapeHtml(x.name)}</option>`).join('');
   document.getElementById('co-id').value = c ? c.id : '';
   openM('m-company');
   setTimeout(()=>document.getElementById('co-name').focus(), 50);
@@ -3750,23 +3781,24 @@ window.openCompanyForm = function(id) {
 window.saveCompany = guard(async function() {
   const id = document.getElementById('co-id').value;
   const name = document.getElementById('co-name').value.trim();
+  const supplierId = document.getElementById('co-supplier').value || null;
   if (!name) { toast('Enter the company name','err'); return; }
   if ((DB.companies||[]).some(c => c.id!==id && (c.name||'').toLowerCase()===name.toLowerCase())) { toast('A company with this name already exists','err'); return; }
   showLoading('Saving...');
   try {
     if (id) {
-      await updateDoc(doc(db,'companies',id), { name });
-      const c = getCompany(id); if (c) c.name = name;
-      writeLog('company_renamed', { id, name });
-      toast('Company renamed','ok');
+      await updateDoc(doc(db,'companies',id), { name, supplierId });
+      const c = getCompany(id); if (c) { c.name = name; c.supplierId = supplierId; }
+      writeLog('company_updated', { id, name, supplier:supplierName(supplierId) });
+      toast('Company saved','ok');
     } else {
-      const ref = await addDoc(COL.companies(), { name, createdAt: serverTimestamp() });
-      DB.companies.push({ id:ref.id, name });
-      writeLog('company_added', { id:ref.id, name });
+      const ref = await addDoc(COL.companies(), { name, supplierId, createdAt: serverTimestamp() });
+      DB.companies.push({ id:ref.id, name, supplierId });
+      writeLog('company_added', { id:ref.id, name, supplier:supplierName(supplierId) });
       toast('Company added: '+name,'ok');
     }
     DB.companies.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
-    closeM('m-company'); renderCompanies();
+    closeM('m-company'); renderCompanies(); renderSuppliers();
     if (document.getElementById('v-products').classList.contains('active')) renderProdTable();
   } catch(e) { toast('Error: '+e.message,'err'); }
   hideLoading();
@@ -3780,11 +3812,86 @@ window.deleteCompany = async function(id) {
     await deleteDoc(doc(db,'companies',id));
     DB.companies = DB.companies.filter(x=>x.id!==id);
     writeLog('company_deleted', { id, name:c.name, products:n });
-    renderCompanies(); toast('Company deleted','err');
+    renderCompanies(); renderSuppliers(); toast('Company deleted','err');
   } catch(e) { toast('Error: '+e.message,'err'); }
   hideLoading();
 };
 window.renderCompanies = renderCompanies;
+
+// ══════════════════════════════════════════
+// SUPPLIERS — Settings → 🚛 Suppliers (Firestore: suppliers). Each company has a supplierId.
+// ══════════════════════════════════════════
+function renderSuppliers() {
+  const wrap = document.getElementById('sup-list'); if (!wrap) return;
+  const list = DB.suppliers||[];
+  if (!list.length) { wrap.innerHTML = '<div style="padding:18px 14px;font-size:13px;color:var(--tx3)">No suppliers yet. Click + Add to create one, then add companies to it.</div>'; return; }
+  wrap.innerHTML = list.map(sp => {
+    const cos = (DB.companies||[]).filter(c=>c.supplierId===sp.id);
+    const n = DB.products.filter(p=>cos.some(c=>c.id===p.company)).length;
+    return `<div class="cost-row" style="justify-content:space-between">
+      <div style="flex:1;min-width:160px"><div style="font-size:14px;font-weight:600">🚛 ${escapeHtml(sp.name)}</div>
+        <div style="font-size:11px;color:var(--tx3)">${sp.phone?escapeHtml(sp.phone)+' · ':''}${cos.length} compan${cos.length!==1?'ies':'y'} · ${n} product${n!==1?'s':''}${sp.note?' · '+escapeHtml(sp.note):''}</div>
+        ${cos.length?`<div style="margin-top:4px">${cos.map(c=>`<span class="cat-tag" style="margin:0 3px 3px 0;display:inline-block">🏢 ${escapeHtml(c.name)}</span>`).join('')}</div>`:''}</div>
+      <button class="btn-s" style="padding:5px 10px;font-size:12px" onclick="window.openCompanyForm(null,'${sp.id}')">+ Company</button>
+      <button class="btn-s" style="padding:5px 10px;font-size:12px" onclick="window.openSupplierForm('${sp.id}')">✏️ Edit</button>
+      <button class="btn-d" onclick="window.deleteSupplier('${sp.id}')">Delete</button>
+    </div>`;
+  }).join('');
+}
+window.openSupplierForm = function(id) {
+  const sp = id ? getSupplier(id) : null;
+  document.getElementById('sup-title').textContent = sp ? 'Edit Supplier' : 'Add Supplier';
+  document.getElementById('sup-name').value  = sp ? sp.name : '';
+  document.getElementById('sup-phone').value = sp ? (sp.phone||'') : '';
+  document.getElementById('sup-note').value  = sp ? (sp.note||'') : '';
+  document.getElementById('sup-id').value    = sp ? sp.id : '';
+  openM('m-supplier');
+  setTimeout(()=>document.getElementById('sup-name').focus(), 50);
+};
+window.saveSupplier = guard(async function() {
+  const id = document.getElementById('sup-id').value;
+  const name = document.getElementById('sup-name').value.trim();
+  const phone = document.getElementById('sup-phone').value.trim();
+  const note = document.getElementById('sup-note').value.trim();
+  if (!name) { toast('Enter the supplier name','err'); return; }
+  if ((DB.suppliers||[]).some(x => x.id!==id && (x.name||'').toLowerCase()===name.toLowerCase())) { toast('A supplier with this name already exists','err'); return; }
+  showLoading('Saving...');
+  try {
+    if (id) {
+      await updateDoc(doc(db,'suppliers',id), { name, phone, note });
+      Object.assign(getSupplier(id)||{}, { name, phone, note });
+      writeLog('supplier_updated', { id, name });
+      toast('Supplier saved','ok');
+    } else {
+      const ref = await addDoc(COL.suppliers(), { name, phone, note, createdAt: serverTimestamp() });
+      DB.suppliers.push({ id:ref.id, name, phone, note });
+      writeLog('supplier_added', { id:ref.id, name });
+      toast('Supplier added: '+name,'ok');
+    }
+    DB.suppliers.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    closeM('m-supplier'); renderSuppliers(); renderCompanies();
+    if (document.getElementById('v-products').classList.contains('active')) renderProdTable();
+  } catch(e) { toast('Error: '+e.message,'err'); }
+  hideLoading();
+});
+window.deleteSupplier = async function(id) {
+  const sp = getSupplier(id); if (!sp) return;
+  const cos = (DB.companies||[]).filter(c=>c.supplierId===id);
+  if (!confirm(`Delete supplier "${sp.name}"?${cos.length?`\n\n${cos.length} compan${cos.length!==1?'ies':'y'} will stay, but with no supplier.`:''}`)) return;
+  showLoading('Deleting...');
+  try {
+    const b = writeBatch(db);
+    cos.forEach(c => b.update(doc(db,'companies',c.id), { supplierId:null }));
+    b.delete(doc(db,'suppliers',id));
+    await b.commit();
+    cos.forEach(c => { c.supplierId = null; });
+    DB.suppliers = DB.suppliers.filter(x=>x.id!==id);
+    writeLog('supplier_deleted', { id, name:sp.name, companies:cos.length });
+    renderSuppliers(); renderCompanies(); toast('Supplier deleted','err');
+  } catch(e) { toast('Error: '+e.message,'err'); }
+  hideLoading();
+};
+window.renderSuppliers = renderSuppliers;
 
 // ══════════════════════════════════════════
 // STOCK MOVES — every stock change from now on is written to Firestore "stock_moves"
