@@ -669,7 +669,7 @@ tr.pt-sel td{background:var(--gr-l);}
     </div>
     <!-- MY SALES — every role: read-only list of the user's own sales (plus mistake notes) -->
     <div class="view" id="v-mysales" style="flex-direction:column;overflow:hidden;">
-      <div class="view-hdr"><h2>🧾 My Sales</h2><span style="font-size:12px;color:var(--tx3)">Sales you made — view only</span></div>
+      <div class="view-hdr"><h2>🧾 My Sales</h2><span style="font-size:12px;color:var(--tx3)">Everyone's sales by day — view only</span></div>
       <div class="reports-wrap">
         <div class="rep-toolbar">
           <div class="rep-tabs" id="ms-tabs">
@@ -679,7 +679,8 @@ tr.pt-sel td{background:var(--gr-l);}
             <button class="rtab" onclick="window.msSetP('all',this)">All Time</button>
             <button class="rtab" onclick="window.msSetP('custom',this)">📅 Custom</button>
           </div>
-          <input id="ms-srch" type="search" class="fi" placeholder="🔍 Search item, customer or #..." oninput="window.renderMySales()" autocomplete="off" style="width:auto;min-width:200px;margin-left:auto;padding:6px 10px">
+          <select id="ms-who" class="fi" onchange="window.renderMySales()" style="width:auto;margin-left:auto;padding:6px 10px"><option value="all">👥 Everyone</option><option value="me">👤 Only me</option></select>
+          <input id="ms-srch" type="search" class="fi" placeholder="🔍 Search item, customer, seller or #..." oninput="window.renderMySales()" autocomplete="off" style="width:auto;min-width:200px;padding:6px 10px">
         </div>
         <div class="rep-date-row" id="ms-date-row">
           <div style="display:flex;align-items:center;gap:7px;font-size:13px;"><label style="font-weight:600;color:var(--tx2)">From</label><input type="date" id="ms-from" class="fi" style="width:155px;padding:6px 10px" onchange="window.renderMySales()"></div>
@@ -2115,7 +2116,14 @@ window.msSetP = function(period, btn) {
 function renderMySales() {
   if (!ME) return;
   const now = new Date();
-  let list = DB.sales.filter(s => s.cashierId===ME.id);
+  // Who: everyone (default), only me, or one person — so a cashier taking over a shift can match the drawer
+  const whoSel = document.getElementById('ms-who'), whoCur = whoSel.value || 'all';
+  const people = {}; DB.sales.forEach(s => { if (s.cashierId && s.cashierId!==ME.id) people[s.cashierId] = s.cashier||'—'; });
+  whoSel.innerHTML = '<option value="all">👥 Everyone</option><option value="me">👤 Only me</option>' +
+    Object.entries(people).sort((a,b)=>a[1].localeCompare(b[1])).map(([id,n])=>`<option value="${id}">👤 ${escapeHtml(n)}</option>`).join('');
+  whoSel.value = [...whoSel.options].some(o=>o.value===whoCur) ? whoCur : 'all';
+  const who = whoSel.value;
+  let list = who==='all' ? DB.sales.slice() : DB.sales.filter(s => s.cashierId===(who==='me'?ME.id:who));
   if (msPeriod==='today') list = list.filter(s => new Date(s.date).toDateString()===now.toDateString());
   else if (msPeriod==='week') { const ago=new Date(now-7*86400000); list = list.filter(s => new Date(s.date)>=ago); }
   else if (msPeriod==='month') list = list.filter(s => { const d=new Date(s.date); return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear(); });
@@ -2125,26 +2133,33 @@ function renderMySales() {
     if (to)   list = list.filter(s => new Date(s.date)<=new Date(to+'T23:59:59'));
   }
   const q = srchVal('ms-srch');
-  if (q) list = list.filter(s => ['#'+s.id.slice(-6), s.customerName||'', s.paymentMethod||'', s.note||'', ...s.items.map(i=>i.name+' '+(i.bar||''))].join(' ').toLowerCase().includes(q));
+  if (q) list = list.filter(s => ['#'+s.id.slice(-6), s.cashier||'', s.customerName||'', s.paymentMethod||'', s.note||'', ...s.items.map(i=>i.name+' '+(i.bar||''))].join(' ').toLowerCase().includes(q));
   const total = list.reduce((a,s)=>a+s.total,0);
   const disc  = list.reduce((a,s)=>a+(s.discount||0),0);
   const items = list.reduce((a,s)=>a+s.items.reduce((b,i)=>b+i.qty,0),0);
   const byPm = {};
   list.forEach(s => { const k=s.paymentMethod||'Unspecified'; (byPm[k] ||= {total:0,count:0,icon:s.paymentIcon||'💳'}); byPm[k].total+=s.total; byPm[k].count++; });
+  // One card per seller so everyone can see who sold what
+  const byUser = {};
+  list.forEach(s => { const k=s.cashier||'—'; (byUser[k] ||= {total:0,count:0}); byUser[k].total+=s.total; byUser[k].count++; });
+  const userCards = Object.keys(byUser).length>1 || who==='all'
+    ? Object.entries(byUser).sort((a,b)=>b[1].total-a[1].total).map(([k,v])=>`<div class="stat-card" style="border:1.5px solid #3557D9"><div class="slbl">👤 ${escapeHtml(k)}</div><div class="sval" style="font-size:15px">${fmt(v.total)}</div><div class="ssub">${v.count} sale${v.count!==1?'s':''}</div></div>`).join('') : '';
   document.getElementById('ms-stats').innerHTML = `
     <div class="stat-card"><div class="slbl">Sales</div><div class="sval">${list.length}</div></div>
     <div class="stat-card"><div class="slbl">Items Sold</div><div class="sval">${items}</div></div>
-    <div class="stat-card"><div class="slbl">Total</div><div class="sval" style="color:var(--gr)">${fmt(total)}</div></div>
+    <div class="stat-card"><div class="slbl">Total${who==='all'?' (everyone)':''}</div><div class="sval" style="color:var(--gr)">${fmt(total)}</div></div>
     <div class="stat-card"><div class="slbl">Discounts</div><div class="sval" style="color:var(--or)">${fmt(disc)}</div></div>
-    ${Object.entries(byPm).map(([k,v])=>`<div class="stat-card"><div class="slbl">${v.icon} ${escapeHtml(k)}</div><div class="sval" style="font-size:15px">${fmt(v.total)}</div><div class="ssub">${v.count} sale${v.count!==1?'s':''}</div></div>`).join('')}`;
+    ${Object.entries(byPm).map(([k,v])=>`<div class="stat-card"><div class="slbl">${v.icon} ${escapeHtml(k)}</div><div class="sval" style="font-size:15px">${fmt(v.total)}</div><div class="ssub">${v.count} sale${v.count!==1?'s':''}</div></div>`).join('')}
+    ${userCards}`;
   const tbl = document.getElementById('ms-tbl');
   if (!list.length) { tbl.innerHTML = `<div style="padding:28px;text-align:center;color:var(--tx3)">${q?'No sales match your search.':'You have no sales in this period.'}</div>`; return; }
   tbl.innerHTML = `<table>
-    <thead><tr><th>#</th><th>Date</th><th>Time</th><th>Payment</th><th>Customer</th><th>Items</th><th>Qty</th><th>Discount</th><th>Total</th><th></th></tr></thead>
+    <thead><tr><th>#</th><th>Date</th><th>Time</th><th>Sold by</th><th>Payment</th><th>Customer</th><th>Items</th><th>Qty</th><th>Discount</th><th>Total</th><th></th></tr></thead>
     <tbody>${list.map(s=>`<tr class="rep-row-clickable" onclick="window.openSaleById('${s.id}')">
       <td style="font-family:'DM Mono',monospace;color:var(--tx3);white-space:nowrap">#${s.id.slice(-6)}${noteBadge(s)}</td>
       <td style="font-size:12px;white-space:nowrap">${fmtD(s.date)}</td>
       <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--tx2)">${fmtT(s.date)}</td>
+      <td style="white-space:nowrap;font-weight:600">${escapeHtml(s.cashier||'—')}${s.cashierId===ME.id?' <small style="color:var(--tx3);font-weight:400">(you)</small>':''}</td>
       <td style="font-size:12px;white-space:nowrap">${s.paymentMethod?`${s.paymentIcon||'💳'} ${escapeHtml(s.paymentMethod)}`:'<span style="color:var(--tx3)">—</span>'}</td>
       <td>${s.customerName?escapeHtml(s.customerName):'<span style="color:var(--tx3)">Walk-in</span>'}</td>
       <td style="font-size:12px;color:var(--tx2);max-width:320px">${s.items.map(i=>escapeHtml(i.name)+' ×'+i.qty+(i.gift?' 🎁':'')).join(', ')}</td>
@@ -2152,7 +2167,9 @@ function renderMySales() {
       <td style="font-family:'DM Mono',monospace;color:var(--or)">${s.discount>0?'-'+fmt(s.discount):'—'}</td>
       <td style="font-family:'DM Mono',monospace;font-weight:700;color:var(--gr)">${fmt(s.total)}</td>
       <td style="color:var(--tx3)">🧾</td>
-    </tr>`).join('')}</tbody></table>`;
+    </tr>`).join('')}
+    <tr style="background:var(--sur2);font-weight:700"><td colspan="8">Total${who==='all'?' — everyone':''} (${list.length} sale${list.length!==1?'s':''})</td><td style="font-family:'DM Mono',monospace;color:var(--or)">${disc>0?'-'+fmt(disc):'—'}</td><td style="font-family:'DM Mono',monospace;color:var(--gr)">${fmt(total)}</td><td></td></tr>
+    </tbody></table>`;
 }
 window.renderMySales = renderMySales;
 window.setRP = function(period,btn) {
