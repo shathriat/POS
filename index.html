@@ -675,8 +675,8 @@ tr.pt-sel td{background:var(--gr-l);}
           <div class="rep-tabs" id="ms-tabs">
             <button class="rtab active" onclick="window.msSetP('today',this)">Today</button>
             <button class="rtab" onclick="window.msSetP('week',this)">This Week</button>
-            <button class="rtab" onclick="window.msSetP('month',this)">This Month</button>
-            <button class="rtab" onclick="window.msSetP('all',this)">All Time</button>
+            <button class="rtab" id="ms-tab-month" onclick="window.msSetP('month',this)">This Month</button>
+            <button class="rtab" id="ms-tab-all" onclick="window.msSetP('all',this)">All Time</button>
             <button class="rtab" onclick="window.msSetP('custom',this)">📅 Custom</button>
           </div>
           <select id="ms-who" class="fi" onchange="window.renderMySales()" style="width:auto;margin-left:auto;padding:6px 10px"><option value="all">👥 Everyone</option><option value="me">👤 Only me</option></select>
@@ -2055,16 +2055,18 @@ window.dismissStartupAlert = function() { closeM('m-startup-alert'); setTimeout(
 // ══════════════════════════════════════════
 // REPORTS
 // ══════════════════════════════════════════
+// A debt counts on the day it was PAID (money came in), not the day it was taken
+const repDay = s => (s.debt && s.paid && s.paidAt) ? s.paidAt : s.date;
 function getFilteredSales() {
   const now=new Date(); let sales=DB.sales;
-  if(repPeriod==='today')  sales=sales.filter(s=>new Date(s.date).toDateString()===now.toDateString());
-  else if(repPeriod==='week'){const ago=new Date(now-7*86400000);sales=sales.filter(s=>new Date(s.date)>=ago);}
-  else if(repPeriod==='month')sales=sales.filter(s=>{const d=new Date(s.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
+  if(repPeriod==='today')  sales=sales.filter(s=>new Date(repDay(s)).toDateString()===now.toDateString());
+  else if(repPeriod==='week'){const ago=new Date(now-7*86400000);sales=sales.filter(s=>new Date(repDay(s))>=ago);}
+  else if(repPeriod==='month')sales=sales.filter(s=>{const d=new Date(repDay(s));return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
   else if(repPeriod==='custom'){
     const from=document.getElementById('rep-from')?.value;
     const to  =document.getElementById('rep-to')?.value;
-    if(from)sales=sales.filter(s=>new Date(s.date)>=new Date(from));
-    if(to)  sales=sales.filter(s=>new Date(s.date)<=new Date(to+'T23:59:59'));
+    if(from)sales=sales.filter(s=>new Date(repDay(s))>=new Date(from));
+    if(to)  sales=sales.filter(s=>new Date(repDay(s))<=new Date(to+'T23:59:59'));
   }
   // Source filter: shop only, all exhibitions, or one exhibition
   const src=document.getElementById('rep-source')?.value||'';
@@ -2116,6 +2118,16 @@ window.msSetP = function(period, btn) {
 function renderMySales() {
   if (!ME) return;
   const now = new Date();
+  // Cashiers only see the last 7 days: no This Month / All Time, and Custom dates stay inside that week
+  const limited = isCashierRole();
+  const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()-6);
+  ['ms-tab-month','ms-tab-all'].forEach(id => document.getElementById(id).classList.toggle('hidden', limited));
+  ['ms-from','ms-to'].forEach(id => { const el=document.getElementById(id); el.min = limited?_dkey(weekStart):''; el.max = limited?_dkey(now):''; if (limited && el.value && (el.value<el.min || el.value>el.max)) el.value=''; });
+  if (limited && (msPeriod==='month' || msPeriod==='all')) {
+    msPeriod = 'week';
+    document.querySelectorAll('#ms-tabs .rtab').forEach(t => t.classList.toggle('active', t.textContent.trim()==='This Week'));
+    document.getElementById('ms-date-row').classList.remove('show');
+  }
   // Who: everyone (default), only me, or one person — so a cashier taking over a shift can match the drawer
   const whoSel = document.getElementById('ms-who'), whoCur = whoSel.value || 'all';
   const people = {}; DB.sales.forEach(s => { if (s.cashierId && s.cashierId!==ME.id) people[s.cashierId] = s.cashier||'—'; });
@@ -2124,6 +2136,7 @@ function renderMySales() {
   whoSel.value = [...whoSel.options].some(o=>o.value===whoCur) ? whoCur : 'all';
   const who = whoSel.value;
   let list = who==='all' ? DB.sales.slice() : DB.sales.filter(s => s.cashierId===(who==='me'?ME.id:who));
+  if (limited) list = list.filter(s => new Date(s.date)>=weekStart);
   if (msPeriod==='today') list = list.filter(s => new Date(s.date).toDateString()===now.toDateString());
   else if (msPeriod==='week') { const ago=new Date(now-7*86400000); list = list.filter(s => new Date(s.date)>=ago); }
   else if (msPeriod==='month') list = list.filter(s => { const d=new Date(s.date); return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear(); });
